@@ -34,11 +34,12 @@ public record HomeLocation(
                                                     .forGetter(HomeLocation::pitch))
                                     .apply(instance, HomeLocation::new));
 
-    public HomeLocation(Identifier dimension, Vec3 position, float yaw, float pitch) {
+    public HomeLocation(
+            final Identifier dimension, final Vec3 position, final float yaw, final float pitch) {
         this(dimension, Either.left(position), yaw, pitch);
     }
 
-    public static HomeLocation from(ServerPlayer player) {
+    public static HomeLocation from(final ServerPlayer player) {
         return new HomeLocation(
                 player.level().dimension().identifier(),
                 player.position(),
@@ -53,7 +54,7 @@ public record HomeLocation(
      * chunk nobody has loaded lands here.
      */
     public Vec3 destinationWithoutWorld() {
-        return position.map(exact -> exact, block -> Vec3.upFromBottomCenterOf(block, 0.0D));
+        return this.position.map(exact -> exact, block -> Vec3.upFromBottomCenterOf(block, 0.0D));
     }
 
     /**
@@ -61,12 +62,12 @@ public record HomeLocation(
      * block, on top of the floor in that block, by vanilla's floor-height rule
      * (BlockGetter.getBlockFloorHeight, BlockGetter.java:96-110).
      */
-    public Vec3 destination(BlockGetter level) {
-        return position.map(exact -> exact, block -> onFloorOf(level, block));
+    public Vec3 destination(final BlockGetter level) {
+        return this.position.map(exact -> exact, block -> onFloorOf(level, block));
     }
 
-    private static Vec3 onFloorOf(BlockGetter level, BlockPos block) {
-        double floor = level.getBlockFloorHeight(block);
+    private static Vec3 onFloorOf(final BlockGetter level, final BlockPos block) {
+        final double floor = level.getBlockFloorHeight(block);
         // No floor: the block has no collision shape and the block below tops out under a full
         // block (air, a bottom slab, a chest; BlockGetter.java:101-102). Land on the block's bottom
         // centre then, where the builds that saved only the block landed.

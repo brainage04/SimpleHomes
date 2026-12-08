@@ -38,14 +38,16 @@ public final class HomeTeleportService {
 
     private HomeTeleportService() {}
 
-    public static int teleport(ServerPlayer player, HomeLocation home, String label) {
-        ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, home.dimension());
-        ServerLevel level = player.level().getServer().getLevel(dimension);
+    public static int teleport(
+            final ServerPlayer player, final HomeLocation home, final String label) {
+        final ResourceKey<Level> dimension =
+                ResourceKey.create(Registries.DIMENSION, home.dimension());
+        final ServerLevel level = player.level().getServer().getLevel(dimension);
         if (level == null) {
             SimpleHomes.FEEDBACK.error(player, "The dimension for %s is unavailable.", label);
             return 0;
         }
-        Vec3 destination = home.destinationWithoutWorld();
+        final Vec3 destination = home.destinationWithoutWorld();
         if (chunksToLoad(level, player, destination).isEmpty()) {
             return arrive(player, level, home, label) ? 1 : 0;
         }
@@ -66,13 +68,13 @@ public final class HomeTeleportService {
      * for the GameTests.
      */
     static void loadThenArrive(
-            ServerLevel level,
-            ServerPlayer player,
-            Vec3 destination,
-            String label,
-            int attempt,
-            Runnable arrive) {
-        List<ChunkPos> chunks = chunksUnder(player, destination);
+            final ServerLevel level,
+            final ServerPlayer player,
+            final Vec3 destination,
+            final String label,
+            final int attempt,
+            final Runnable arrive) {
+        final List<ChunkPos> chunks = chunksUnder(player, destination);
         load(level, chunks)
                 .whenCompleteAsync(
                         (ignored, failure) -> {
@@ -129,13 +131,16 @@ public final class HomeTeleportService {
     }
 
     private static boolean arrive(
-            ServerPlayer player, ServerLevel level, HomeLocation home, String label) {
-        Vec3 destination = home.destination(level);
-        Deadly deadly = deadlyAt(level, destination);
-        if (deadly != Deadly.NONE) {
+            final ServerPlayer player,
+            final ServerLevel level,
+            final HomeLocation home,
+            final String label) {
+        final Vec3 destination = home.destination(level);
+        final EnumDeadly deadly = deadlyAt(level, destination);
+        if (deadly != EnumDeadly.NONE) {
             SimpleHomes.FEEDBACK.error(
                     player,
-                    deadly == Deadly.LAVA
+                    deadly == EnumDeadly.LAVA
                             ? "Could not teleport to %s because it is in lava."
                             : "Could not teleport to %s because it is over the void.",
                     label);
@@ -146,7 +151,7 @@ public final class HomeTeleportService {
                     player, "Could not teleport to %s because it is obstructed.", label);
             return false;
         }
-        boolean teleported =
+        final boolean teleported =
                 player.teleportTo(
                         level,
                         destination.x(),
@@ -169,9 +174,9 @@ public final class HomeTeleportService {
      * lookup needs the chunk, which is why the destination used for this question is the one that
      * needs no world ({@link HomeLocation#destinationWithoutWorld()}).
      */
-    private static List<ChunkPos> chunksUnder(ServerPlayer player, Vec3 destination) {
-        AABB standing = player.getLocalBoundsForPose(Pose.STANDING).move(destination);
-        List<ChunkPos> chunks = new ArrayList<>();
+    private static List<ChunkPos> chunksUnder(final ServerPlayer player, final Vec3 destination) {
+        final AABB standing = player.getLocalBoundsForPose(Pose.STANDING).move(destination);
+        final List<ChunkPos> chunks = new ArrayList<>();
         for (int x = SectionPos.posToSectionCoord(standing.minX);
                 x <= SectionPos.posToSectionCoord(standing.maxX);
                 x++) {
@@ -186,8 +191,8 @@ public final class HomeTeleportService {
 
     /** The chunks under the standing box at {@code destination} that are not full. */
     private static List<ChunkPos> chunksToLoad(
-            ServerLevel level, ServerPlayer player, Vec3 destination) {
-        List<ChunkPos> unloaded = new ArrayList<>();
+            final ServerLevel level, final ServerPlayer player, final Vec3 destination) {
+        final List<ChunkPos> unloaded = new ArrayList<>();
         for (ChunkPos chunk : chunksUnder(player, destination)) {
             // Not hasChunk: it is already true while another teleport's ticket is still loading the
             // chunk (ServerChunkCache.java:257-262), and reading a block there waits for the load
@@ -209,11 +214,12 @@ public final class HomeTeleportService {
      * saving then loses it (TicketStorage.java:291-300) long before a cold chunk has generated,
      * which leaves the future pending forever. {@link #release} gives the ticket back.
      */
-    static CompletableFuture<?> load(ServerLevel level, List<ChunkPos> chunks) {
-        Map<ChunkPos, Integer> held = TICKETS.computeIfAbsent(level, ignored -> new HashMap<>());
-        CompletableFuture<?>[] loads = new CompletableFuture<?>[chunks.size()];
+    static CompletableFuture<?> load(final ServerLevel level, final List<ChunkPos> chunks) {
+        final Map<ChunkPos, Integer> held =
+                TICKETS.computeIfAbsent(level, ignored -> new HashMap<>());
+        final CompletableFuture<?>[] loads = new CompletableFuture<?>[chunks.size()];
         for (int i = 0; i < loads.length; i++) {
-            ChunkPos pos = chunks.get(i);
+            final ChunkPos pos = chunks.get(i);
             held.merge(pos, 1, Integer::sum);
             loads[i] =
                     level.getChunkSource()
@@ -226,8 +232,8 @@ public final class HomeTeleportService {
      * Gives back the tickets {@link #load} took, so they do not keep the chunks loaded, once no
      * other pending teleport still needs them.
      */
-    static void release(ServerLevel level, List<ChunkPos> chunks) {
-        Map<ChunkPos, Integer> held = TICKETS.get(level);
+    static void release(final ServerLevel level, final List<ChunkPos> chunks) {
+        final Map<ChunkPos, Integer> held = TICKETS.get(level);
         for (ChunkPos pos : chunks) {
             if (held.merge(pos, -1, Integer::sum) == 0) {
                 held.remove(pos);
@@ -242,7 +248,8 @@ public final class HomeTeleportService {
      * world border in any of the player's dismount poses (Player.getDismountPoses), judged at the
      * destination height. Liquids do not count, as in that check.
      */
-    private static boolean fits(ServerLevel level, ServerPlayer player, Vec3 destination) {
+    private static boolean fits(
+            final ServerLevel level, final ServerPlayer player, final Vec3 destination) {
         // Only called once every chunk under the box is loaded: block collisions treat a chunk that
         // is not loaded as empty (BlockCollisions.java:86-87, Level.getChunkForCollisions).
         // canDismountTo uses the player's own collision context, which shapes scaffolding and
@@ -250,7 +257,7 @@ public final class HomeTeleportService {
         // PowderSnowBlock.java:116-131). A dismount happens at about that height and a teleport
         // does not, so this context judges them at the destination height. It has no entity, so
         // powder snow never collides, whatever boots the player wears.
-        CollisionContext atDestination = CollisionContext.positionContext(destination.y());
+        final CollisionContext atDestination = CollisionContext.positionContext(destination.y());
         return player.getDismountPoses().stream()
                 .map(pose -> player.getLocalBoundsForPose(pose).move(destination))
                 .anyMatch(
@@ -259,7 +266,8 @@ public final class HomeTeleportService {
                                         && level.getWorldBorder().isWithinBounds(box));
     }
 
-    private static boolean noBlockCollision(ServerLevel level, CollisionContext context, AABB box) {
+    private static boolean noBlockCollision(
+            final ServerLevel level, final CollisionContext context, final AABB box) {
         for (VoxelShape collision : level.getBlockCollisionsFromContext(context, box)) {
             if (!collision.isEmpty()) {
                 return false;
@@ -278,19 +286,21 @@ public final class HomeTeleportService {
      * damage names (FluidTags.LAVA, Entity.java:1772-1774); water is survivable, so a home in it is
      * still usable.
      */
-    private static Deadly deadlyAt(ServerLevel level, Vec3 destination) {
-        BlockPos feet = BlockPos.containing(destination);
-        BlockPos.MutableBlockPos pos = feet.mutable();
+    private static EnumDeadly deadlyAt(final ServerLevel level, final Vec3 destination) {
+        final BlockPos feet = BlockPos.containing(destination);
+        final BlockPos.MutableBlockPos pos = feet.mutable();
         for (int y = feet.getY(); y >= level.getMinY(); y--) {
             pos.setY(y);
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) continue;
-            return state.getFluidState().is(FluidTags.LAVA) ? Deadly.LAVA : Deadly.NONE;
+            final BlockState state = level.getBlockState(pos);
+            if (state.isAir()) {
+                continue;
+            }
+            return state.getFluidState().is(FluidTags.LAVA) ? EnumDeadly.LAVA : EnumDeadly.NONE;
         }
-        return Deadly.VOID;
+        return EnumDeadly.VOID;
     }
 
-    private enum Deadly {
+    private enum EnumDeadly {
         NONE,
         LAVA,
         VOID

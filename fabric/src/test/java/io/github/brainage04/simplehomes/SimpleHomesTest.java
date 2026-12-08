@@ -30,22 +30,22 @@ class SimpleHomesTest {
 
     @Test
     void enforcesTheLimitButAllowsExistingHomesToBeUpdated() {
-        HomeData data = new HomeData();
-        UUID owner = UUID.randomUUID();
-        HomeLocation first = location(1);
-        HomeLocation updated = location(2);
-        assertEquals(HomeData.SetResult.CREATED, data.setHome(owner, "base", first, 1));
-        assertEquals(HomeData.SetResult.LIMIT_REACHED, data.setHome(owner, "mine", updated, 1));
-        assertEquals(HomeData.SetResult.UPDATED, data.setHome(owner, "base", updated, 1));
+        final HomeData data = new HomeData();
+        final UUID owner = UUID.randomUUID();
+        final HomeLocation first = location(1);
+        final HomeLocation updated = location(2);
+        assertEquals(HomeData.EnumSetResult.CREATED, data.setHome(owner, "base", first, 1));
+        assertEquals(HomeData.EnumSetResult.LIMIT_REACHED, data.setHome(owner, "mine", updated, 1));
+        assertEquals(HomeData.EnumSetResult.UPDATED, data.setHome(owner, "base", updated, 1));
         assertEquals(updated, data.getHome(owner, "base").orElseThrow());
     }
 
     @Test
     void scopesSharedAccessToAnOwnerAndHome() {
-        HomeData data = new HomeData();
-        UUID owner = UUID.randomUUID();
-        UUID otherOwner = UUID.randomUUID();
-        UUID guest = UUID.randomUUID();
+        final HomeData data = new HomeData();
+        final UUID owner = UUID.randomUUID();
+        final UUID otherOwner = UUID.randomUUID();
+        final UUID guest = UUID.randomUUID();
         data.setHome(owner, "base", location(1), 10);
         data.setHome(owner, "mine", location(2), 10);
         assertEquals(1, data.grant(owner, "base", List.of(guest)));
@@ -58,7 +58,7 @@ class SimpleHomesTest {
     }
 
     @Test
-    void loadsTheConfigurableMaximumAndWritesTheDefault(@TempDir Path directory)
+    void loadsTheConfigurableMaximumAndWritesTheDefault(@TempDir final Path directory)
             throws IOException {
         try {
             SimpleHomesConfig.load(directory);
@@ -75,13 +75,13 @@ class SimpleHomesTest {
     }
 
     @Test
-    void configWrittenByThePreviousVersionLoadsAndTheDefaultKeepsItsFormat(@TempDir Path directory)
-            throws IOException {
-        Path config = directory.resolve("simplehomes.json");
+    void configWrittenByThePreviousVersionLoadsAndTheDefaultKeepsItsFormat(
+            @TempDir final Path directory) throws IOException {
+        final Path config = directory.resolve("simplehomes.json");
         try {
             SimpleHomesConfig.load(directory);
             assertEquals("{\n  \"maximumHomes\": 10\n}\n", Files.readString(config));
-            String previous = "{\n  \"maximumHomes\": 7\n}" + System.lineSeparator();
+            final String previous = "{\n  \"maximumHomes\": 7\n}" + System.lineSeparator();
             Files.writeString(config, previous);
             SimpleHomesConfig.load(directory);
             assertEquals(7, SimpleHomesConfig.maximumHomes());
@@ -92,9 +92,9 @@ class SimpleHomesTest {
     }
 
     @Test
-    void invalidConfigurationFallsBackWithoutOverwritingTheFile(@TempDir Path directory)
+    void invalidConfigurationFallsBackWithoutOverwritingTheFile(@TempDir final Path directory)
             throws IOException {
-        Path config = directory.resolve("simplehomes.json");
+        final Path config = directory.resolve("simplehomes.json");
         try {
             for (String json :
                     List.of(
@@ -118,7 +118,8 @@ class SimpleHomesTest {
     }
 
     @Test
-    void fractionalAndOverflowingLimitsUseTheDefault(@TempDir Path directory) throws IOException {
+    void fractionalAndOverflowingLimitsUseTheDefault(@TempDir final Path directory)
+            throws IOException {
         try {
             for (String number : List.of("1.5", "4294967297", "2147483648", "1e100")) {
                 Files.writeString(
@@ -133,11 +134,11 @@ class SimpleHomesTest {
 
     @Test
     void homesAndPerHomeSharesSurviveSerialization() {
-        HomeData data = new HomeData();
-        UUID owner = new UUID(0, 1);
-        UUID otherOwner = new UUID(0, 2);
-        UUID guest = new UUID(0, 3);
-        HomeLocation base =
+        final HomeData data = new HomeData();
+        final UUID owner = new UUID(0, 1);
+        final UUID otherOwner = new UUID(0, 2);
+        final UUID guest = new UUID(0, 3);
+        final HomeLocation base =
                 new HomeLocation(
                         Identifier.withDefaultNamespace("the_nether"),
                         new Vec3(-12.25D, 64.0D, 32.75D),
@@ -148,14 +149,15 @@ class SimpleHomesTest {
         data.setHome(otherOwner, "base", location(3), 10);
         data.grant(owner, "base", List.of(guest));
 
-        HomeData restored = roundTrip(data);
+        final HomeData restored = roundTrip(data);
         assertEquals(base, restored.getHome(owner, "base").orElseThrow());
         assertEquals(location(3), restored.getHome(otherOwner, "base").orElseThrow());
         assertEquals(List.of("base", "mine"), restored.homeNames(owner));
         assertTrue(restored.allows(owner, "base", guest));
         assertFalse(restored.allows(owner, "mine", guest));
         assertFalse(restored.allows(otherOwner, "base", guest));
-        assertEquals(HomeData.SetResult.UPDATED, restored.setHome(owner, "base", location(4), 1));
+        assertEquals(
+                HomeData.EnumSetResult.UPDATED, restored.setHome(owner, "base", location(4), 1));
         assertTrue(restored.allows(owner, "base", guest));
         assertEquals(1, restored.revoke(owner, "base", List.of(guest)));
         assertFalse(roundTrip(restored).allows(owner, "base", guest));
@@ -163,9 +165,9 @@ class SimpleHomesTest {
 
     @Test
     void sharingCountsOnlyNewGuestsAndMarksOnlyChangesDirty() {
-        HomeData data = new HomeData();
-        UUID owner = new UUID(0, 1);
-        UUID guest = new UUID(0, 2);
+        final HomeData data = new HomeData();
+        final UUID owner = new UUID(0, 1);
+        final UUID guest = new UUID(0, 2);
         assertEquals(-1, data.grant(owner, "missing", List.of(guest)));
         data.setHome(owner, "base", location(1), 1);
         data.setDirty(false);
@@ -184,10 +186,10 @@ class SimpleHomesTest {
 
     @Test
     void aMalformedUuidDropsOnlyItsOwnEntry() {
-        String valid = "00000000-0000-0000-0000-000000000001";
-        String guest = "00000000-0000-0000-0000-000000000002";
-        String home = "{\"dimension\": \"minecraft:overworld\", \"position\": [1, 2, 3]}";
-        var json =
+        final String valid = "00000000-0000-0000-0000-000000000001";
+        final String guest = "00000000-0000-0000-0000-000000000002";
+        final String home = "{\"dimension\": \"minecraft:overworld\", \"position\": [1, 2, 3]}";
+        final var json =
                 JsonParser.parseString(
                         "{\"homes\": {\""
                                 + valid
@@ -200,22 +202,22 @@ class SimpleHomesTest {
                                 + "\": {\"base\": [\""
                                 + guest
                                 + "\", \"not-a-uuid\"]}}}");
-        var result = HomeData.TYPE.codec().parse(JsonOps.INSTANCE, json);
+        final var result = HomeData.TYPE.codec().parse(JsonOps.INSTANCE, json);
         assertTrue(result.error().isPresent());
         // The server loads the partial result (SavedDataStorage.java:93-95).
-        HomeData data = result.resultOrPartial(error -> {}).orElseThrow();
+        final HomeData data = result.resultOrPartial(error -> {}).orElseThrow();
         assertTrue(data.getHome(UUID.fromString(valid), "base").isPresent());
         assertTrue(data.allows(UUID.fromString(valid), "base", UUID.fromString(guest)));
     }
 
     @Test
     void homesSavedWithOnlyABlockKeepThatBlock() {
-        var json =
+        final var json =
                 JsonParser.parseString(
                         "{\"dimension\": \"minecraft:overworld\", \"position\": [1, 2, 3]}");
-        HomeLocation home = HomeLocation.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        final HomeLocation home = HomeLocation.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         assertEquals(Optional.of(new BlockPos(1, 2, 3)), home.position().right());
-        var saved =
+        final var saved =
                 HomeLocation.CODEC
                         .encodeStart(JsonOps.INSTANCE, home)
                         .getOrThrow()
@@ -224,12 +226,12 @@ class SimpleHomesTest {
         assertFalse(saved.has("pos"));
     }
 
-    private static HomeData roundTrip(HomeData data) {
-        var json = HomeData.TYPE.codec().encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+    private static HomeData roundTrip(final HomeData data) {
+        final var json = HomeData.TYPE.codec().encodeStart(JsonOps.INSTANCE, data).getOrThrow();
         return HomeData.TYPE.codec().parse(JsonOps.INSTANCE, json).getOrThrow();
     }
 
-    private static HomeLocation location(int coordinate) {
+    private static HomeLocation location(final int coordinate) {
         return new HomeLocation(
                 Identifier.withDefaultNamespace("overworld"),
                 new Vec3(coordinate, coordinate, coordinate),

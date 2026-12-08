@@ -51,98 +51,121 @@ public final class HomeData extends SavedData {
     public HomeData() {}
 
     private HomeData(
-            Map<UUID, Map<String, HomeLocation>> homes, Map<UUID, Map<String, List<UUID>>> shares) {
+            final Map<UUID, Map<String, HomeLocation>> homes,
+            final Map<UUID, Map<String, List<UUID>>> shares) {
         homes.forEach((owner, entries) -> this.homes.put(owner, new HashMap<>(entries)));
         shares.forEach(
                 (owner, entries) -> {
-                    Map<String, Set<UUID>> ownerShares = new HashMap<>();
+                    final Map<String, Set<UUID>> ownerShares = new HashMap<>();
                     entries.forEach((name, guests) -> ownerShares.put(name, new HashSet<>(guests)));
                     this.shares.put(owner, ownerShares);
                 });
     }
 
-    public static HomeData get(MinecraftServer server) {
+    public static HomeData get(final MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
-    public SetResult setHome(UUID owner, String name, HomeLocation location, int maximumHomes) {
-        Map<String, HomeLocation> ownerHomes =
-                homes.computeIfAbsent(owner, ignored -> new HashMap<>());
-        boolean exists = ownerHomes.containsKey(name);
+    public EnumSetResult setHome(
+            final UUID owner,
+            final String name,
+            final HomeLocation location,
+            final int maximumHomes) {
+        final Map<String, HomeLocation> ownerHomes =
+                this.homes.computeIfAbsent(owner, ignored -> new HashMap<>());
+        final boolean exists = ownerHomes.containsKey(name);
         if (!exists && ownerHomes.size() >= maximumHomes) {
-            return SetResult.LIMIT_REACHED;
+            return EnumSetResult.LIMIT_REACHED;
         }
         ownerHomes.put(name, location);
-        setDirty();
-        return exists ? SetResult.UPDATED : SetResult.CREATED;
+        this.setDirty();
+        return exists ? EnumSetResult.UPDATED : EnumSetResult.CREATED;
     }
 
-    public Optional<HomeLocation> getHome(UUID owner, String name) {
-        return Optional.ofNullable(homes.getOrDefault(owner, Map.of()).get(name));
+    public Optional<HomeLocation> getHome(final UUID owner, final String name) {
+        return Optional.ofNullable(this.homes.getOrDefault(owner, Map.of()).get(name));
     }
 
-    public List<String> homeNames(UUID owner) {
-        return homes.getOrDefault(owner, Map.of()).keySet().stream().sorted().toList();
+    public List<String> homeNames(final UUID owner) {
+        return this.homes.getOrDefault(owner, Map.of()).keySet().stream().sorted().toList();
     }
 
-    public boolean allows(UUID owner, String name, UUID guest) {
+    public boolean allows(final UUID owner, final String name, final UUID guest) {
         return owner.equals(guest)
-                || shares.getOrDefault(owner, Map.of())
+                || this.shares
+                        .getOrDefault(owner, Map.of())
                         .getOrDefault(name, Set.of())
                         .contains(guest);
     }
 
     /** The owners whose home {@code name} {@code guest} may use, {@code guest} included. */
-    public List<UUID> ownersAllowing(String name, UUID guest) {
-        return homes.entrySet().stream()
+    public List<UUID> ownersAllowing(final String name, final UUID guest) {
+        return this.homes.entrySet().stream()
                 .filter(entry -> entry.getValue().containsKey(name))
                 .map(Map.Entry::getKey)
-                .filter(owner -> allows(owner, name, guest))
+                .filter(owner -> this.allows(owner, name, guest))
                 .toList();
     }
 
-    public List<UUID> guests(UUID owner, String name) {
-        return List.copyOf(shares.getOrDefault(owner, Map.of()).getOrDefault(name, Set.of()));
+    public List<UUID> guests(final UUID owner, final String name) {
+        return List.copyOf(this.shares.getOrDefault(owner, Map.of()).getOrDefault(name, Set.of()));
     }
 
-    public int grant(UUID owner, String name, Collection<UUID> guests) {
-        if (getHome(owner, name).isEmpty()) return -1;
-        Set<UUID> allowed =
-                shares.computeIfAbsent(owner, ignored -> new HashMap<>())
+    public int grant(final UUID owner, final String name, final Collection<UUID> guests) {
+        if (this.getHome(owner, name).isEmpty()) {
+            return -1;
+        }
+        final Set<UUID> allowed =
+                this.shares
+                        .computeIfAbsent(owner, ignored -> new HashMap<>())
                         .computeIfAbsent(name, ignored -> new HashSet<>());
-        int before = allowed.size();
+        final int before = allowed.size();
         guests.stream().filter(guest -> !owner.equals(guest)).forEach(allowed::add);
-        int changed = allowed.size() - before;
-        if (changed > 0) setDirty();
+        final int changed = allowed.size() - before;
+        if (changed > 0) {
+            this.setDirty();
+        }
         return changed;
     }
 
-    public int revoke(UUID owner, String name, Collection<UUID> guests) {
-        if (getHome(owner, name).isEmpty()) return -1;
-        Map<String, Set<UUID>> ownerShares = shares.get(owner);
-        if (ownerShares == null) return 0;
-        Set<UUID> allowed = ownerShares.get(name);
-        if (allowed == null) return 0;
-        int before = allowed.size();
+    public int revoke(final UUID owner, final String name, final Collection<UUID> guests) {
+        if (this.getHome(owner, name).isEmpty()) {
+            return -1;
+        }
+        final Map<String, Set<UUID>> ownerShares = this.shares.get(owner);
+        if (ownerShares == null) {
+            return 0;
+        }
+        final Set<UUID> allowed = ownerShares.get(name);
+        if (allowed == null) {
+            return 0;
+        }
+        final int before = allowed.size();
         allowed.removeAll(guests);
-        int changed = before - allowed.size();
-        if (allowed.isEmpty()) ownerShares.remove(name);
-        if (ownerShares.isEmpty()) shares.remove(owner);
-        if (changed > 0) setDirty();
+        final int changed = before - allowed.size();
+        if (allowed.isEmpty()) {
+            ownerShares.remove(name);
+        }
+        if (ownerShares.isEmpty()) {
+            this.shares.remove(owner);
+        }
+        if (changed > 0) {
+            this.setDirty();
+        }
         return changed;
     }
 
     private Map<UUID, Map<String, HomeLocation>> homesSnapshot() {
-        Map<UUID, Map<String, HomeLocation>> copy = new HashMap<>();
-        homes.forEach((owner, entries) -> copy.put(owner, Map.copyOf(entries)));
+        final Map<UUID, Map<String, HomeLocation>> copy = new HashMap<>();
+        this.homes.forEach((owner, entries) -> copy.put(owner, Map.copyOf(entries)));
         return Map.copyOf(copy);
     }
 
     private Map<UUID, Map<String, List<UUID>>> sharesSnapshot() {
-        Map<UUID, Map<String, List<UUID>>> copy = new HashMap<>();
-        shares.forEach(
+        final Map<UUID, Map<String, List<UUID>>> copy = new HashMap<>();
+        this.shares.forEach(
                 (owner, entries) -> {
-                    Map<String, List<UUID>> ownerShares = new HashMap<>();
+                    final Map<String, List<UUID>> ownerShares = new HashMap<>();
                     entries.forEach(
                             (name, guests) -> ownerShares.put(name, new ArrayList<>(guests)));
                     copy.put(owner, Map.copyOf(ownerShares));
@@ -150,7 +173,7 @@ public final class HomeData extends SavedData {
         return Map.copyOf(copy);
     }
 
-    public enum SetResult {
+    public enum EnumSetResult {
         CREATED,
         UPDATED,
         LIMIT_REACHED

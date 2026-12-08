@@ -11,16 +11,16 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 @Mod(SimpleHomes.MOD_ID)
 public final class SimpleHomesNeoForge {
-    public SimpleHomesNeoForge(IEventBus modEventBus) {
+    public SimpleHomesNeoForge(final IEventBus modEventBus) {
         modEventBus.addListener(SimpleHomesNeoForge::initialize);
         NeoForge.EVENT_BUS.addListener(SimpleHomesNeoForge::registerCommands);
     }
 
-    private static void initialize(FMLCommonSetupEvent event) {
+    private static void initialize(final FMLCommonSetupEvent event) {
         SimpleHomes.initialize(FMLPaths.CONFIGDIR.get());
     }
 
-    private static void registerCommands(RegisterCommandsEvent event) {
+    private static void registerCommands(final RegisterCommandsEvent event) {
         HomeCommandRegistration.register(event.getDispatcher());
     }
 }

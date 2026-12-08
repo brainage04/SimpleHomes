@@ -16,7 +16,7 @@ public final class SimpleHomes {
 
     private SimpleHomes() {}
 
-    public static void initialize(Path configDirectory) {
+    public static void initialize(final Path configDirectory) {
         SimpleHomesConfig.load(configDirectory);
         ServerModHelpRegistry.register(
                 ServerModHelpEntry.playerOnly(
@@ -30,7 +30,7 @@ public final class SimpleHomes {
                 SimpleHomesConfig.maximumHomes());
     }
 
-    public static Identifier of(String path) {
+    public static Identifier of(final String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 }

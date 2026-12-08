@@ -12,7 +12,7 @@ public final class SimpleHomesNeoForgeGameTestRegistration {
     private SimpleHomesNeoForgeGameTestRegistration() {}
 
     @SubscribeEvent
-    public static void registerTestFunctions(RegisterEvent event) {
+    public static void registerTestFunctions(final RegisterEvent event) {
         register(
                 event,
                 "all_home_commands_are_registered",
@@ -143,9 +143,10 @@ public final class SimpleHomesNeoForgeGameTestRegistration {
     }
 
     private static void register(
-            RegisterEvent event,
-            String id,
-            java.util.function.Consumer<net.minecraft.gametest.framework.GameTestHelper> test) {
+            final RegisterEvent event,
+            final String id,
+            final java.util.function.Consumer<net.minecraft.gametest.framework.GameTestHelper>
+                    test) {
         event.register(BuiltInRegistries.TEST_FUNCTION.key(), SimpleHomes.of(id), () -> test);
     }
 }

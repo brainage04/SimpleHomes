@@ -46,32 +46,34 @@ import net.minecraft.world.phys.Vec3;
 public final class SimpleHomesGameTests {
     private SimpleHomesGameTests() {}
 
-    public static void allHomeCommandsAreRegistered(GameTestHelper helper) {
-        var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+    public static void allHomeCommandsAreRegistered(final GameTestHelper helper) {
+        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
         for (String command : List.of("sethome", "home", "homeof", "sharehome")) {
-            if (root.getChild(command) == null)
+            if (root.getChild(command) == null) {
                 throw new AssertionError("Expected /" + command + " to be registered");
+            }
         }
         helper.succeed();
     }
 
-    public static void namedHomesRespectLimitsAndTeleport(GameTestHelper helper) {
+    public static void namedHomesRespectLimitsAndTeleport(final GameTestHelper helper) {
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
-            ServerPlayer player = mock.player();
-            HomeData data = HomeData.get(helper.getLevel().getServer());
-            BlockPos homePosition = helper.absolutePos(new BlockPos(2, 2, 2));
-            HomeLocation home =
+            final ServerPlayer player = mock.player();
+            final HomeData data = HomeData.get(helper.getLevel().getServer());
+            final BlockPos homePosition = helper.absolutePos(new BlockPos(2, 2, 2));
+            final HomeLocation home =
                     new HomeLocation(
                             helper.getLevel().dimension().identifier(),
                             Vec3.atBottomCenterOf(homePosition),
                             45.0F,
                             0.0F);
             helper.assertTrue(
-                    data.setHome(player.getUUID(), "base", home, 1) == HomeData.SetResult.CREATED,
+                    data.setHome(player.getUUID(), "base", home, 1)
+                            == HomeData.EnumSetResult.CREATED,
                     "The first named home must be created");
             helper.assertTrue(
                     data.setHome(player.getUUID(), "mine", home, 1)
-                            == HomeData.SetResult.LIMIT_REACHED,
+                            == HomeData.EnumSetResult.LIMIT_REACHED,
                     "A new home beyond the configured limit must be rejected");
             player.teleportTo(20.0D, homePosition.getY(), 20.0D);
             helper.assertTrue(
@@ -84,14 +86,14 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void homeSharingIsOwnerAndHomeScoped(GameTestHelper helper) {
+    public static void homeSharingIsOwnerAndHomeScoped(final GameTestHelper helper) {
         try (GameTestPlayer ownerPlayer = GameTestPlayer.mock(helper);
                 GameTestPlayer guestPlayer = GameTestPlayer.mock(helper)) {
-            ServerPlayer owner = ownerPlayer.player();
-            ServerPlayer guest = guestPlayer.player();
-            HomeData data = HomeData.get(helper.getLevel().getServer());
-            BlockPos homePosition = helper.absolutePos(new BlockPos(2, 2, 2));
-            HomeLocation home =
+            final ServerPlayer owner = ownerPlayer.player();
+            final ServerPlayer guest = guestPlayer.player();
+            final HomeData data = HomeData.get(helper.getLevel().getServer());
+            final BlockPos homePosition = helper.absolutePos(new BlockPos(2, 2, 2));
+            final HomeLocation home =
                     new HomeLocation(
                             helper.getLevel().dimension().identifier(),
                             Vec3.atBottomCenterOf(homePosition),
@@ -118,18 +120,18 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void commandsNormalizeNamesAndEnforceLimits(GameTestHelper helper) {
+    public static void commandsNormalizeNamesAndEnforceLimits(final GameTestHelper helper) {
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
-            ServerPlayer player = mock.player();
-            HomeData data = HomeData.get(helper.getLevel().getServer());
-            BlockPos target = helper.absolutePos(new BlockPos(2, 2, 2));
+            final ServerPlayer player = mock.player();
+            final HomeData data = HomeData.get(helper.getLevel().getServer());
+            final BlockPos target = helper.absolutePos(new BlockPos(2, 2, 2));
             player.teleportTo(target.getX() + 0.25D, target.getY(), target.getZ() + 0.75D);
             player.setYRot(70.0F);
             player.setXRot(-15.0F);
             helper.assertTrue(
                     execute(helper, player, "sethome BaSe_1") == 1,
                     "A valid mixed-case home must be created");
-            HomeLocation home = data.getHome(player.getUUID(), "base_1").orElseThrow();
+            final HomeLocation home = data.getHome(player.getUUID(), "base_1").orElseThrow();
             helper.assertTrue(
                     home.position()
                                     .left()
@@ -172,20 +174,20 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void sharingCommandsEnforceAndRevokeAccess(GameTestHelper helper) {
+    public static void sharingCommandsEnforceAndRevokeAccess(final GameTestHelper helper) {
         try (GameTestPlayer ownerPlayer = GameTestPlayer.mock(helper);
                 GameTestPlayer guestPlayer = GameTestPlayer.mock(helper)) {
-            ServerPlayer owner = ownerPlayer.player();
-            ServerPlayer guest = guestPlayer.player();
-            String tag = "simplehomes_" + owner.getUUID();
+            final ServerPlayer owner = ownerPlayer.player();
+            final ServerPlayer guest = guestPlayer.player();
+            final String tag = "simplehomes_" + owner.getUUID();
             owner.addTag(tag);
-            String guestTag = "simplehomes_" + guest.getUUID();
+            final String guestTag = "simplehomes_" + guest.getUUID();
             guest.addTag(guestTag);
-            String guestSelector = "@a[tag=" + guestTag + "]";
+            final String guestSelector = "@a[tag=" + guestTag + "]";
             ownerPlayer.moveTo(helper, new BlockPos(2, 1, 2));
             execute(helper, owner, "sethome base");
             execute(helper, owner, "sethome mine");
-            String sharedHome = "homeof @a[tag=" + tag + "] base";
+            final String sharedHome = "homeof @a[tag=" + tag + "] base";
             helper.assertTrue(
                     execute(helper, guest, sharedHome) == 0, "An uninvited guest must be denied");
             helper.assertTrue(
@@ -220,16 +222,17 @@ public final class SimpleHomesGameTests {
         }
     }
 
-    public static void teleportsAcrossDimensionsAndRejectsMissingDimensions(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        var nether = server.getLevel(Level.NETHER);
+    public static void teleportsAcrossDimensionsAndRejectsMissingDimensions(
+            final GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var nether = server.getLevel(Level.NETHER);
         helper.assertTrue(nether != null, "The test server must provide the Nether");
         // The home's chunk is loaded here, so the teleport is immediate; a home whose chunk nobody
         // has loaded is covered by the unloaded-chunk tests.
         nether.getChunk(0, -1);
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
-            ServerPlayer player = mock.player();
-            HomeLocation home =
+            final ServerPlayer player = mock.player();
+            final HomeLocation home =
                     new HomeLocation(
                             Level.NETHER.identifier(),
                             new Vec3(8.5D, 80.0D, -11.5D),
@@ -246,8 +249,8 @@ public final class SimpleHomesGameTests {
             helper.assertTrue(
                     player.getYRot() == 65.0F && player.getXRot() == -25.0F,
                     "Teleport must restore rotation");
-            var before = player.position();
-            HomeLocation missing =
+            final var before = player.position();
+            final HomeLocation missing =
                     new HomeLocation(
                             Identifier.fromNamespaceAndPath("simplehomes", "missing"),
                             Vec3.ZERO,
@@ -263,7 +266,7 @@ public final class SimpleHomesGameTests {
         }
     }
 
-    public static void messagesUseModFeedbackAndHelpIsRegistered(GameTestHelper helper) {
+    public static void messagesUseModFeedbackAndHelpIsRegistered(final GameTestHelper helper) {
         try (var owner = GameTestPlayer.join(helper, "HomesOwner").gameMode(GameType.SPECTATOR);
                 var guest =
                         GameTestPlayer.join(helper, "HomesGuest").gameMode(GameType.SPECTATOR)) {
@@ -282,7 +285,7 @@ public final class SimpleHomesGameTests {
                     "[SimpleHomes] You do not have a home named 'missing'.",
                     0xFF5555);
             owner.clearMessages();
-            String guestSelector = "@a[name=" + guest.player().getScoreboardName() + "]";
+            final String guestSelector = "@a[name=" + guest.player().getScoreboardName() + "]";
             helper.assertTrue(
                     execute(helper, owner.player(), "sharehome styled " + guestSelector) == 1,
                     "Sharing must return the number of players granted");
@@ -309,7 +312,7 @@ public final class SimpleHomesGameTests {
                                                 && entry.helpCommand().equals("/simplehomes help")
                                                 && entry.adminConfigCommand() == null),
                 "SimpleHomes must be registered in /servermods");
-        var output = new CapturedCommandOutput();
+        final var output = new CapturedCommandOutput();
         helper.getLevel()
                 .getServer()
                 .getCommands()
@@ -323,16 +326,21 @@ public final class SimpleHomesGameTests {
     }
 
     private static void assertMessage(
-            GameTestHelper helper, GameTestPlayer player, String text, int bodyColor) {
-        List<Component> messages = player.messages();
+            final GameTestHelper helper,
+            final GameTestPlayer player,
+            final String text,
+            final int bodyColor) {
+        final List<Component> messages = player.messages();
         helper.assertTrue(
                 messages.size() == 1 && messages.getFirst().getString().equals(text),
                 "Expected only \"" + text + "\", got " + player.messageTexts());
-        List<Integer> colors = new ArrayList<>();
+        final List<Integer> colors = new ArrayList<>();
         messages.getFirst()
                 .visit(
                         (style, segment) -> {
-                            if (!segment.isEmpty()) colors.add(style.getColor().getValue());
+                            if (!segment.isEmpty()) {
+                                colors.add(style.getColor().getValue());
+                            }
                             return Optional.empty();
                         },
                         Style.EMPTY);
@@ -341,12 +349,12 @@ public final class SimpleHomesGameTests {
                 "Expected a grey prefix and a coloured body for \"" + text + "\", got " + colors);
     }
 
-    public static void rejectedTeleportDoesNotReportSuccess(GameTestHelper helper) {
+    public static void rejectedTeleportDoesNotReportSuccess(final GameTestHelper helper) {
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
-            ServerPlayer player = mock.player();
-            var before = player.position();
+            final ServerPlayer player = mock.player();
+            final var before = player.position();
             player.discard();
-            HomeLocation home =
+            final HomeLocation home =
                     new HomeLocation(
                             helper.getLevel().dimension().identifier(),
                             Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2))),
@@ -362,22 +370,22 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void homesLandWhereThePlayerStood(GameTestHelper helper) {
-        List<Block> blocks = List.of(Blocks.FARMLAND, Blocks.DIRT_PATH, Blocks.SOUL_SAND);
-        List<Double> heights = List.of(15.0D / 16.0D, 15.0D / 16.0D, 14.0D / 16.0D);
+    public static void homesLandWhereThePlayerStood(final GameTestHelper helper) {
+        final List<Block> blocks = List.of(Blocks.FARMLAND, Blocks.DIRT_PATH, Blocks.SOUL_SAND);
+        final List<Double> heights = List.of(15.0D / 16.0D, 15.0D / 16.0D, 14.0D / 16.0D);
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
-            ServerPlayer player = mock.player();
+            final ServerPlayer player = mock.player();
             for (int i = 0; i < blocks.size(); i++) {
-                BlockPos block = new BlockPos(1 + 2 * i, 1, 1);
+                final BlockPos block = new BlockPos(1 + 2 * i, 1, 1);
                 helper.setBlock(block, blocks.get(i));
-                BlockPos absolute = helper.absolutePos(block);
-                Vec3 standing =
+                final BlockPos absolute = helper.absolutePos(block);
+                final Vec3 standing =
                         new Vec3(
                                 absolute.getX() + 0.9D,
                                 absolute.getY() + heights.get(i),
                                 absolute.getZ() + 0.2D);
                 player.teleportTo(standing.x(), standing.y(), standing.z());
-                String name = "short_" + i;
+                final String name = "short_" + i;
                 helper.assertTrue(
                         execute(helper, player, "sethome " + name) == 1,
                         "/sethome must work on " + blocks.get(i));
@@ -398,14 +406,14 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void obstructedHomesFailWithoutMovingThePlayer(GameTestHelper helper) {
+    public static void obstructedHomesFailWithoutMovingThePlayer(final GameTestHelper helper) {
         try (GameTestPlayer owner = GameTestPlayer.join(helper, "HomesBuiltOver")) {
-            ServerPlayer player = owner.player();
-            BlockPos home = new BlockPos(2, 1, 2);
+            final ServerPlayer player = owner.player();
+            final BlockPos home = new BlockPos(2, 1, 2);
             owner.moveTo(helper, home);
             helper.assertTrue(
                     execute(helper, player, "sethome base") == 1, "/sethome must create the home");
-            BlockPos gap = new BlockPos(4, 1, 2);
+            final BlockPos gap = new BlockPos(4, 1, 2);
             owner.moveTo(helper, gap);
             helper.assertTrue(
                     execute(helper, player, "sethome gap") == 1, "/sethome must create the home");
@@ -413,7 +421,7 @@ public final class SimpleHomesGameTests {
             helper.setBlock(home.above(), Blocks.STONE);
             helper.setBlock(gap.above(), Blocks.STONE);
             owner.moveTo(helper, new BlockPos(6, 1, 6));
-            Vec3 before = player.position();
+            final Vec3 before = player.position();
             owner.clearMessages();
             helper.assertTrue(
                     execute(helper, player, "home base") == 0, "An obstructed home must fail");
@@ -432,18 +440,19 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void vanillaTpLeavesTheDestinationChunkUnloaded(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void vanillaTpLeavesTheDestinationChunkUnloaded(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         try (GameTestPlayer vanilla = GameTestPlayer.join(helper, "HomesVanilla")) {
-            ServerPlayer moved = vanilla.player();
+            final ServerPlayer moved = vanilla.player();
             vanilla.moveTo(helper, new BlockPos(4, 1, 4));
-            BlockPos other = helper.absolutePos(new BlockPos(4, 1, 4)).offset(100_000, 0, 20_000);
-            int otherChunkX = SectionPos.blockToSectionCoord(other.getX());
-            int otherChunkZ = SectionPos.blockToSectionCoord(other.getZ());
+            final BlockPos other =
+                    helper.absolutePos(new BlockPos(4, 1, 4)).offset(100_000, 0, 20_000);
+            final int otherChunkX = SectionPos.blockToSectionCoord(other.getX());
+            final int otherChunkZ = SectionPos.blockToSectionCoord(other.getZ());
             helper.assertTrue(
                     !level.hasChunk(otherChunkX, otherChunkZ),
                     "The /tp destination's chunk must not be loaded before /tp");
-            Vec3 teleported = Vec3.atBottomCenterOf(other);
+            final Vec3 teleported = Vec3.atBottomCenterOf(other);
             // Vec3Argument does not take the exponent notation Double.toString uses past 10^7.
             execute(
                     helper,
@@ -476,32 +485,32 @@ public final class SimpleHomesGameTests {
     // waiting on far chunks in the same batch finished.
     private static final long LOAD_TIMEOUT_NANOS = 120_000_000_000L;
 
-    private static void assertStillLoading(GameTestHelper helper, long started) {
+    private static void assertStillLoading(final GameTestHelper helper, final long started) {
         if (System.nanoTime() - started > LOAD_TIMEOUT_NANOS) {
             helper.fail("The chunk did not load or unload within 2 min of wall time");
         }
     }
 
-    public static void homesInUnloadedChunksTeleportAfterLoadingThem(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void homesInUnloadedChunksTeleportAfterLoadingThem(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final assertion, which runs after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesFaraway");
-        ServerPlayer player = owner.player();
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesFaraway");
+        final ServerPlayer player = owner.player();
         owner.moveTo(helper, new BlockPos(2, 1, 2));
-        BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
+        final BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
         // The GameTest world is flat (WorldPresets.FLAT_ALL_DIMENSIONS, GameTestServer.java:122),
         // so the surface of a chunk far away is at the surface height here.
-        BlockPos far =
+        final BlockPos far =
                 new BlockPos(
                         here.getX() + 100_000,
                         level.getHeight(Heightmap.Types.MOTION_BLOCKING, here.getX(), here.getZ()),
                         here.getZ());
-        int farChunkX = SectionPos.blockToSectionCoord(far.getX());
-        int farChunkZ = SectionPos.blockToSectionCoord(far.getZ());
+        final int farChunkX = SectionPos.blockToSectionCoord(far.getX());
+        final int farChunkZ = SectionPos.blockToSectionCoord(far.getZ());
         helper.assertTrue(
                 !level.hasChunk(farChunkX, farChunkZ),
                 "The home's chunk must not be loaded before /home");
-        Vec3 expected = Vec3.atBottomCenterOf(far);
+        final Vec3 expected = Vec3.atBottomCenterOf(far);
         HomeData.get(level.getServer())
                 .setHome(
                         player.getUUID(),
@@ -515,7 +524,7 @@ public final class SimpleHomesGameTests {
         // The chunk ticket is given back once the teleport attempt is done, and a joined test
         // player never adds the ticket of its own position (its connection does not tick), so the
         // chunk being loaded again is not what this waits for: the arrival is.
-        long started = System.nanoTime();
+        final long started = System.nanoTime();
         helper.succeedWhen(
                 () -> {
                     assertStillLoading(helper, started);
@@ -529,18 +538,19 @@ public final class SimpleHomesGameTests {
                 });
     }
 
-    public static void aHomeInsideTheGroundOfAnUnloadedChunkStillFails(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void aHomeInsideTheGroundOfAnUnloadedChunkStillFails(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final assertion, which runs after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesBuriedFaraway");
-        ServerPlayer player = owner.player();
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesBuriedFaraway");
+        final ServerPlayer player = owner.player();
         owner.moveTo(helper, new BlockPos(2, 1, 2));
-        BlockPos buried =
+        final BlockPos buried =
                 helper.absolutePos(new BlockPos(2, 1, 2))
                         .offset(100_000, 0, 192_000)
                         .atY(level.getMinY());
-        int chunkX = SectionPos.blockToSectionCoord(buried.getX());
-        int chunkZ = SectionPos.blockToSectionCoord(buried.getZ());
+        final int chunkX = SectionPos.blockToSectionCoord(buried.getX());
+        final int chunkZ = SectionPos.blockToSectionCoord(buried.getZ());
         helper.assertTrue(
                 !level.hasChunk(chunkX, chunkZ),
                 "The buried home's chunk must not be loaded before /home");
@@ -554,12 +564,12 @@ public final class SimpleHomesGameTests {
                                 0.0F,
                                 0.0F),
                         SimpleHomesConfig.maximumHomes());
-        Vec3 before = player.position();
+        final Vec3 before = player.position();
         owner.clearMessages();
         helper.assertTrue(
                 execute(helper, player, "home buried") == 1,
                 "A home in a chunk nobody loaded is accepted while its chunk loads");
-        long started = System.nanoTime();
+        final long started = System.nanoTime();
         helper.succeedWhen(
                 () -> {
                     assertStillLoading(helper, started);
@@ -578,31 +588,31 @@ public final class SimpleHomesGameTests {
     }
 
     public static void aSecondHomeRequestWhileTheChunkLoadsWaitsForTheLoadToo(
-            GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final assertion, which runs after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesTwice");
-        ServerPlayer player = owner.player();
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesTwice");
+        final ServerPlayer player = owner.player();
         owner.moveTo(helper, new BlockPos(2, 1, 2));
-        BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
-        BlockPos far =
+        final BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
+        final BlockPos far =
                 new BlockPos(
                         here.getX() + 100_000,
                         level.getHeight(Heightmap.Types.MOTION_BLOCKING, here.getX(), here.getZ()),
                         here.getZ() + 48_000);
-        int chunkX = SectionPos.blockToSectionCoord(far.getX());
-        int chunkZ = SectionPos.blockToSectionCoord(far.getZ());
+        final int chunkX = SectionPos.blockToSectionCoord(far.getX());
+        final int chunkZ = SectionPos.blockToSectionCoord(far.getZ());
         helper.assertTrue(
                 !level.hasChunk(chunkX, chunkZ),
                 "The home's chunk must not be loaded before /home");
-        Vec3 expected = Vec3.atBottomCenterOf(far);
+        final Vec3 expected = Vec3.atBottomCenterOf(far);
         HomeData.get(level.getServer())
                 .setHome(
                         player.getUUID(),
                         "far",
                         new HomeLocation(level.dimension().identifier(), expected, 0.0F, 0.0F),
                         SimpleHomesConfig.maximumHomes());
-        Vec3 before = player.position();
+        final Vec3 before = player.position();
         owner.clearMessages();
         helper.assertTrue(
                 execute(helper, player, "home far") == 1,
@@ -624,7 +634,7 @@ public final class SimpleHomesGameTests {
                                         "[SimpleHomes] Loading home 'far'...",
                                         "[SimpleHomes] Loading home 'far'...")),
                 "Each /home must say once that the home is loading, got " + owner.messageTexts());
-        long started = System.nanoTime();
+        final long started = System.nanoTime();
         helper.succeedWhen(
                 () -> {
                     assertStillLoading(helper, started);
@@ -641,10 +651,11 @@ public final class SimpleHomesGameTests {
                 });
     }
 
-    public static void aFinishedLoadLeavesTheTicketAnotherLoadStillNeeds(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
-        ChunkPos far =
+    public static void aFinishedLoadLeavesTheTicketAnotherLoadStillNeeds(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
+        final ChunkPos far =
                 new ChunkPos(
                         SectionPos.blockToSectionCoord(here.getX() + 100_000),
                         SectionPos.blockToSectionCoord(here.getZ() + 72_000));
@@ -653,10 +664,10 @@ public final class SimpleHomesGameTests {
                 "The chunk must not be loaded before the test");
         // Two teleports wait on the same chunk, and the second one ends first, as one does whose
         // player left or whose other chunks were already there.
-        CompletableFuture<?> first = HomeTeleportService.load(level, List.of(far));
+        final CompletableFuture<?> first = HomeTeleportService.load(level, List.of(far));
         HomeTeleportService.load(level, List.of(far));
         HomeTeleportService.release(level, List.of(far));
-        long started = System.nanoTime();
+        final long started = System.nanoTime();
         helper.startSequence()
                 .thenWaitUntil(
                         () -> {
@@ -684,36 +695,37 @@ public final class SimpleHomesGameTests {
                 .thenSucceed();
     }
 
-    private static ChunkPos farChunk(GameTestHelper helper, int zOffset) {
-        BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
+    private static ChunkPos farChunk(final GameTestHelper helper, final int zOffset) {
+        final BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
         return new ChunkPos(
                 SectionPos.blockToSectionCoord(here.getX() + 100_000),
                 SectionPos.blockToSectionCoord(here.getZ() + zOffset));
     }
 
-    private static Vec3 middleOf(ChunkPos chunk) {
+    private static Vec3 middleOf(final ChunkPos chunk) {
         return new Vec3(
                 SectionPos.sectionToBlockCoord(chunk.x(), 8) + 0.5D,
                 64.0D,
                 SectionPos.sectionToBlockCoord(chunk.z(), 8) + 0.5D);
     }
 
-    private static boolean holdsLoadingTicket(ServerLevel level, ChunkPos chunk) {
-        TicketStorage tickets = level.getDataStorage().computeIfAbsent(TicketStorage.TYPE);
+    private static boolean holdsLoadingTicket(final ServerLevel level, final ChunkPos chunk) {
+        final TicketStorage tickets = level.getDataStorage().computeIfAbsent(TicketStorage.TYPE);
         return tickets.getTickets(chunk.pack()).stream()
                 .anyMatch(ticket -> ticket.getType() == TicketType.PLAYER_LOADING);
     }
 
-    public static void aTicketAnotherModTookAwayIsTakenAgainBeforeArriving(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void aTicketAnotherModTookAwayIsTakenAgainBeforeArriving(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final step, which runs after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesTicketTaken");
-        ChunkPos far = farChunk(helper, 216_000);
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesTicketTaken");
+        final ChunkPos far = farChunk(helper, 216_000);
         helper.assertTrue(
                 level.getChunkSource().getChunkNow(far.x(), far.z()) == null,
                 "The chunk must not be loaded before the test");
-        boolean[] arrived = new boolean[1];
-        boolean[] loadedOnArrival = new boolean[1];
+        final boolean[] arrived = new boolean[1];
+        final boolean[] loadedOnArrival = new boolean[1];
         HomeTeleportService.loadThenArrive(
                 level,
                 owner.player(),
@@ -728,7 +740,7 @@ public final class SimpleHomesGameTests {
         // Another mod's teleport waiting on the same chunk ends: tickets of one type and level are
         // one ticket, so its release removes the ticket this load took as well.
         level.getChunkSource().removeTicketWithRadius(TicketType.PLAYER_LOADING, far, 0);
-        long started = System.nanoTime();
+        final long started = System.nanoTime();
         helper.startSequence()
                 .thenWaitUntil(
                         () -> {
@@ -753,11 +765,11 @@ public final class SimpleHomesGameTests {
                 .thenSucceed();
     }
 
-    public static void aFailedArrivalIsReportedAndGivesTheTicketBack(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void aFailedArrivalIsReportedAndGivesTheTicketBack(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final step, which runs after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesArrivalFails");
-        ChunkPos far = farChunk(helper, 120_000);
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesArrivalFails");
+        final ChunkPos far = farChunk(helper, 120_000);
         HomeTeleportService.loadThenArrive(
                 level,
                 owner.player(),
@@ -768,7 +780,7 @@ public final class SimpleHomesGameTests {
                     throw new IllegalStateException("A GameTest arrival that fails on purpose");
                 });
         helper.assertTrue(holdsLoadingTicket(level, far), "The load must take a ticket");
-        long started = System.nanoTime();
+        final long started = System.nanoTime();
         helper.startSequence()
                 .thenWaitUntil(
                         () -> {
@@ -789,19 +801,19 @@ public final class SimpleHomesGameTests {
                 .thenSucceed();
     }
 
-    private static boolean isFull(ServerLevel level, ChunkPos chunk) {
+    private static boolean isFull(final ServerLevel level, final ChunkPos chunk) {
         return level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) != null;
     }
 
     public static void aSpotOverTwoChunksLoadsBothAgainWhenAnotherModTakesOne(
-            GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final steps, which run after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesTwoChunks");
-        ChunkPos west = farChunk(helper, 240_000);
-        ChunkPos east = new ChunkPos(west.x() + 1, west.z());
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesTwoChunks");
+        final ChunkPos west = farChunk(helper, 240_000);
+        final ChunkPos east = new ChunkPos(west.x() + 1, west.z());
         // On the edge between the two chunks, so the standing box lies over both.
-        Vec3 edge =
+        final Vec3 edge =
                 new Vec3(
                         SectionPos.sectionToBlockCoord(east.x()),
                         64.0D,
@@ -809,8 +821,8 @@ public final class SimpleHomesGameTests {
         helper.assertTrue(
                 !isFull(level, west) && !isFull(level, east),
                 "The chunks must not be loaded before the test");
-        boolean[] arrived = new boolean[1];
-        boolean[] loadedOnArrival = new boolean[1];
+        final boolean[] arrived = new boolean[1];
+        final boolean[] loadedOnArrival = new boolean[1];
         HomeTeleportService.loadThenArrive(
                 level,
                 owner.player(),
@@ -826,11 +838,11 @@ public final class SimpleHomesGameTests {
                 "The load must take a ticket on both chunks under the spot");
         // Another mod's teleport waiting on the east chunk only ends and takes the shared ticket.
         level.getChunkSource().removeTicketWithRadius(TicketType.PLAYER_LOADING, east, 0);
-        String refusal =
+        final String refusal =
                 "[SimpleHomes] Could not teleport to the test spot because its chunk would not"
                         + " stay loaded.";
-        long started = System.nanoTime();
-        boolean[] westWithoutTicket = new boolean[1];
+        final long started = System.nanoTime();
+        final boolean[] westWithoutTicket = new boolean[1];
         helper.startSequence()
                 .thenWaitUntil(
                         () -> {
@@ -844,7 +856,7 @@ public final class SimpleHomesGameTests {
                         })
                 .thenExecute(
                         () -> {
-                            List<String> messages = owner.messageTexts();
+                            final List<String> messages = owner.messageTexts();
                             owner.close();
                             helper.assertTrue(
                                     arrived[0],
@@ -869,16 +881,17 @@ public final class SimpleHomesGameTests {
                 .thenSucceed();
     }
 
-    public static void aPlayerWhoLeavesDuringTheLoadGivesTheTicketBack(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesLeavesDuringLoad");
-        ChunkPos far = farChunk(helper, 144_000);
-        boolean[] arrived = new boolean[1];
+    public static void aPlayerWhoLeavesDuringTheLoadGivesTheTicketBack(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesLeavesDuringLoad");
+        final ChunkPos far = farChunk(helper, 144_000);
+        final boolean[] arrived = new boolean[1];
         HomeTeleportService.loadThenArrive(
                 level, owner.player(), middleOf(far), "the test spot", 1, () -> arrived[0] = true);
         helper.assertTrue(holdsLoadingTicket(level, far), "The load must take a ticket");
         owner.close();
-        long started = System.nanoTime();
+        final long started = System.nanoTime();
         helper.startSequence()
                 .thenWaitUntil(
                         () -> {
@@ -895,8 +908,8 @@ public final class SimpleHomesGameTests {
                 .thenSucceed();
     }
 
-    public static void homesSavedWithOnlyABlockLandOnItsFloor(GameTestHelper helper) {
-        List<Block> blocks =
+    public static void homesSavedWithOnlyABlockLandOnItsFloor(final GameTestHelper helper) {
+        final List<Block> blocks =
                 List.of(
                         Blocks.STONE,
                         Blocks.STONE_SLAB,
@@ -910,8 +923,8 @@ public final class SimpleHomesGameTests {
         // Earlier builds saved the block the feet were in: the one above a full block or a fence,
         // the block itself for the lower ones. The last two have no floor in reach (above a bottom
         // slab, and in mid-air as in creative flight), so they land on the block's bottom centre.
-        List<Integer> feetAbove = List.of(1, 0, 0, 0, 0, 0, 1, 1, 3);
-        List<Double> floors =
+        final List<Integer> feetAbove = List.of(1, 0, 0, 0, 0, 0, 1, 1, 3);
+        final List<Double> floors =
                 List.of(
                         0.0D,
                         0.5D,
@@ -923,12 +936,12 @@ public final class SimpleHomesGameTests {
                         0.0D,
                         0.0D);
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
-            ServerPlayer player = mock.player();
+            final ServerPlayer player = mock.player();
             for (int i = 0; i < blocks.size(); i++) {
-                BlockPos block = new BlockPos(1 + 2 * (i % 3), 1, 1 + 2 * (i / 3));
+                final BlockPos block = new BlockPos(1 + 2 * (i % 3), 1, 1 + 2 * (i / 3));
                 helper.setBlock(block, blocks.get(i));
-                BlockPos feet = helper.absolutePos(block.above(feetAbove.get(i)));
-                HomeLocation home =
+                final BlockPos feet = helper.absolutePos(block.above(feetAbove.get(i)));
+                final HomeLocation home =
                         HomeLocation.CODEC
                                 .parse(
                                         JsonOps.INSTANCE,
@@ -943,7 +956,7 @@ public final class SimpleHomesGameTests {
                                                         + feet.getZ()
                                                         + "]}"))
                                 .getOrThrow();
-                Vec3 expected = Vec3.upFromBottomCenterOf(feet, floors.get(i));
+                final Vec3 expected = Vec3.upFromBottomCenterOf(feet, floors.get(i));
                 player.teleportTo(expected.x() + 20.0D, expected.y(), expected.z() + 20.0D);
                 helper.assertTrue(
                         HomeTeleportService.teleport(player, home, "old home") == 1,
@@ -961,8 +974,9 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void homesInScaffoldingOrPowderSnowAreJudgedWhereTheyAre(GameTestHelper helper) {
-        BlockState scaffolding =
+    public static void homesInScaffoldingOrPowderSnowAreJudgedWhereTheyAre(
+            final GameTestHelper helper) {
+        final BlockState scaffolding =
                 Blocks.SCAFFOLDING
                         .defaultBlockState()
                         .setValue(ScaffoldingBlock.DISTANCE, 0)
@@ -972,13 +986,14 @@ public final class SimpleHomesGameTests {
         }
         helper.setBlock(new BlockPos(4, 1, 2), Blocks.STONE);
         helper.setBlock(new BlockPos(4, 2, 2), Blocks.POWDER_SNOW);
-        Vec3 climbing = Vec3.upFromBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)), 0.5D);
-        Vec3 sunk = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 2, 2)));
+        final Vec3 climbing =
+                Vec3.upFromBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)), 0.5D);
+        final Vec3 sunk = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 2, 2)));
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
-            ServerPlayer player = mock.player();
+            final ServerPlayer player = mock.player();
             player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
             for (Vec3 standing : List.of(climbing, sunk)) {
-                HomeLocation home =
+                final HomeLocation home =
                         new HomeLocation(
                                 helper.getLevel().dimension().identifier(), standing, 0.0F, 0.0F);
                 // From above, scaffolding and (in leather boots) powder snow are solid to the
@@ -995,10 +1010,10 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void homeofFindsOwnersWithoutAskingMojang(GameTestHelper helper) {
-        HomeData data = HomeData.get(helper.getLevel().getServer());
+    public static void homeofFindsOwnersWithoutAskingMojang(final GameTestHelper helper) {
+        final HomeData data = HomeData.get(helper.getLevel().getServer());
         try (GameTestPlayer guest = GameTestPlayer.join(helper, "HomesVisitor")) {
-            ServerPlayer visitor = guest.player();
+            final ServerPlayer visitor = guest.player();
             guest.moveTo(helper, new BlockPos(1, 1, 1));
             try (GameTestPlayer owner = GameTestPlayer.join(helper, "HomesAway")) {
                 owner.moveTo(helper, new BlockPos(3, 1, 3));
@@ -1013,12 +1028,12 @@ public final class SimpleHomesGameTests {
                     execute(helper, visitor, "homeof HomesAway base") == 1,
                     "A guest must reach the shared home of an owner who is offline");
 
-            UUID unknown = UUIDUtil.createOfflinePlayerUUID("HomesNeverSeen");
+            final UUID unknown = UUIDUtil.createOfflinePlayerUUID("HomesNeverSeen");
             guest.moveTo(helper, new BlockPos(1, 1, 1));
             data.setHome(unknown, "base", HomeLocation.from(visitor), 10);
             data.grant(unknown, "base", List.of(visitor.getUUID()));
             guest.moveTo(helper, new BlockPos(5, 1, 5));
-            Vec3 before = visitor.position();
+            final Vec3 before = visitor.position();
             guest.clearMessages();
             helper.assertTrue(
                     execute(helper, visitor, "homeof HomesNeverSeen base") == 0,
@@ -1038,10 +1053,10 @@ public final class SimpleHomesGameTests {
                         "/sethome must create the home");
                 guest.clearMessages();
                 execute(helper, visitor, "homeof HomesHider base");
-                String unshared = guest.messageTexts().getLast();
+                final String unshared = guest.messageTexts().getLast();
                 guest.clearMessages();
                 execute(helper, visitor, "homeof HomesHider vault");
-                String missing = guest.messageTexts().getLast();
+                final String missing = guest.messageTexts().getLast();
                 helper.assertTrue(
                         missing.equals(unshared.replace("'base'", "'vault'")),
                         "An unshared home and a missing one must give the same answer, got \""
@@ -1054,15 +1069,15 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void ownersRevokeGuestsWhoAreOffline(GameTestHelper helper) {
-        GameProfile leaver = new GameProfile(UUID.randomUUID(), "HomesLeaver");
+    public static void ownersRevokeGuestsWhoAreOffline(final GameTestHelper helper) {
+        final GameProfile leaver = new GameProfile(UUID.randomUUID(), "HomesLeaver");
         try (GameTestPlayer owner = GameTestPlayer.join(helper, "HomesKeeper")) {
             owner.moveTo(helper, new BlockPos(2, 1, 2));
             helper.assertTrue(
                     execute(helper, owner.player(), "sethome base") == 1,
                     "/sethome must create the home");
             try (GameTestPlayer guest = GameTestPlayer.join(helper, leaver)) {
-                String share = "sharehome base " + guest.player().getScoreboardName();
+                final String share = "sharehome base " + guest.player().getScoreboardName();
                 helper.assertTrue(
                         execute(helper, owner.player(), share) == 1,
                         "Sharing with an online player by name must work");
@@ -1070,7 +1085,8 @@ public final class SimpleHomesGameTests {
             // Nothing is typed after the home name, so the completion has to come from the home
             // branch itself; while "/sharehome revoke <players>" existed, brigadier kept that
             // branch's suggestion provider instead and listed nothing.
-            List<String> suggested = suggestions(helper, owner.player(), "sharehome revoke base ");
+            final List<String> suggested =
+                    suggestions(helper, owner.player(), "sharehome revoke base ");
             helper.assertTrue(
                     suggested.contains("HomesLeaver"),
                     "Revoke must suggest the offline guest before anything is typed, got "
@@ -1088,14 +1104,14 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void homeofRefusesTwoOwnersWithTheSameName(GameTestHelper helper) {
+    public static void homeofRefusesTwoOwnersWithTheSameName(final GameTestHelper helper) {
         // Two players whose cached name is the same: one was renamed and another took the name.
         // Joining both puts each UUID in the name cache under that one name
         // (PlayerList.placeNewPlayer, PlayerList.java:149-152).
         try (GameTestPlayer guest = GameTestPlayer.join(helper, "HomesTwinGuest");
                 GameTestPlayer first = GameTestPlayer.join(helper, "HomesTwin");
                 GameTestPlayer second = GameTestPlayer.join(helper, "HomesTwin")) {
-            ServerPlayer visitor = guest.player();
+            final ServerPlayer visitor = guest.player();
             guest.moveTo(helper, new BlockPos(1, 1, 1));
             for (GameTestPlayer owner : List.of(first, second)) {
                 owner.moveTo(helper, new BlockPos(3, 1, 3));
@@ -1111,7 +1127,7 @@ public final class SimpleHomesGameTests {
                         "Sharing with an online player by name must work");
             }
             guest.clearMessages();
-            Vec3 before = visitor.position();
+            final Vec3 before = visitor.position();
             helper.assertTrue(
                     execute(helper, visitor, "homeof HomesTwin base") == 0,
                     "Two owners of that name must be refused");
@@ -1122,10 +1138,11 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void playerOnlyCommandsAnswerNonPlayersThroughModFeedback(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
+    public static void playerOnlyCommandsAnswerNonPlayersThroughModFeedback(
+            final GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
         for (String command : List.of("sethome base", "home base", "sharehome base @a")) {
-            var output = new CapturedCommandOutput();
+            final var output = new CapturedCommandOutput();
             server.getCommands().performPrefixedCommand(output.source(server), command);
             helper.assertTrue(
                     output.text().equals("[SimpleHomes] This command can only be used by players!"),
@@ -1138,9 +1155,9 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void revokeIsRefusedAsANewHomeName(GameTestHelper helper) {
+    public static void revokeIsRefusedAsANewHomeName(final GameTestHelper helper) {
         try (GameTestPlayer owner = GameTestPlayer.join(helper, "HomesReserved")) {
-            ServerPlayer player = owner.player();
+            final ServerPlayer player = owner.player();
             owner.moveTo(helper, new BlockPos(2, 1, 2));
             owner.clearMessages();
             helper.assertTrue(
@@ -1161,19 +1178,19 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void commandsClickForThePlayerThroughModFeedback(GameTestHelper helper) {
+    public static void commandsClickForThePlayerThroughModFeedback(final GameTestHelper helper) {
         try (GameTestPlayer clicked = GameTestPlayer.join(helper, "HomesClicked")) {
             clicked.moveTo(helper, new BlockPos(2, 1, 2));
             clicked.clearMessages();
             clicked.command("sethome clicky");
-            Sent sent = drain(clicked);
+            final Sent sent = drain(clicked);
             helper.assertTrue(
                     sent.messages().equals(List.of("[SimpleHomes] Created home 'clicky'.")),
                     "The command must answer the player, got " + sent.messages());
             helper.assertTrue(
                     sent.sounds().size() == 1,
                     "A player command must send one click sound, got " + sent.sounds().size());
-            ClientboundSoundPacket click = sent.sounds().getFirst();
+            final ClientboundSoundPacket click = sent.sounds().getFirst();
             helper.assertTrue(
                     click.getSound()
                                     .value()
@@ -1188,16 +1205,16 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void aHomeSavedUnderTheReservedNameStaysUsable(GameTestHelper helper) {
+    public static void aHomeSavedUnderTheReservedNameStaysUsable(final GameTestHelper helper) {
         try (GameTestPlayer ownerPlayer = GameTestPlayer.join(helper, "HomesOld");
                 GameTestPlayer guestPlayer = GameTestPlayer.join(helper, "HomesOldGuest")) {
-            ServerPlayer owner = ownerPlayer.player();
-            ServerPlayer guest = guestPlayer.player();
-            String tag = "simplehomes_" + owner.getUUID();
+            final ServerPlayer owner = ownerPlayer.player();
+            final ServerPlayer guest = guestPlayer.player();
+            final String tag = "simplehomes_" + owner.getUUID();
             owner.addTag(tag);
             ownerPlayer.moveTo(helper, new BlockPos(2, 1, 2));
             // How a home saved by a build that still allowed the name is stored.
-            HomeData data = HomeData.get(helper.getLevel().getServer());
+            final HomeData data = HomeData.get(helper.getLevel().getServer());
             data.setHome(
                     owner.getUUID(),
                     "revoke",
@@ -1232,15 +1249,15 @@ public final class SimpleHomesGameTests {
     }
 
     public static void sharehomeRevokeSuggestsHomeNamesBeforeAnythingIsTyped(
-            GameTestHelper helper) {
+            final GameTestHelper helper) {
         try (GameTestPlayer owner = GameTestPlayer.join(helper, "HomesSuggests")) {
-            ServerPlayer player = owner.player();
+            final ServerPlayer player = owner.player();
             owner.moveTo(helper, new BlockPos(2, 1, 2));
             helper.assertTrue(
                     execute(helper, player, "sethome base") == 1, "/sethome must create the home");
             helper.assertTrue(
                     execute(helper, player, "sethome mine") == 1, "/sethome must create the home");
-            List<String> suggested = suggestions(helper, player, "sharehome revoke ");
+            final List<String> suggested = suggestions(helper, player, "sharehome revoke ");
             helper.assertTrue(
                     suggested.equals(List.of("base", "mine")),
                     "/sharehome revoke must suggest the home names before anything is typed, got "
@@ -1252,16 +1269,18 @@ public final class SimpleHomesGameTests {
     private record Sent(List<String> messages, List<ClientboundSoundPacket> sounds) {}
 
     /** Everything the player's client was sent since the last drain, waiting for nothing. */
-    private static Sent drain(GameTestPlayer player) {
-        List<String> messages = new ArrayList<>();
-        List<ClientboundSoundPacket> sounds = new ArrayList<>();
+    private static Sent drain(final GameTestPlayer player) {
+        final List<String> messages = new ArrayList<>();
+        final List<ClientboundSoundPacket> sounds = new ArrayList<>();
         player.channel().runPendingTasks();
         player.channel().flushOutbound();
         Object outbound;
         while ((outbound = player.channel().readOutbound()) != null) {
             if (outbound
                     instanceof ClientboundSystemChatPacket(Component content, boolean overlay)) {
-                if (!overlay) messages.add(content.getString());
+                if (!overlay) {
+                    messages.add(content.getString());
+                }
             } else if (outbound instanceof ClientboundSoundPacket sound) {
                 sounds.add(sound);
             }
@@ -1270,20 +1289,21 @@ public final class SimpleHomesGameTests {
         return new Sent(messages, sounds);
     }
 
-    public static void anOldBlockOnlyHomeInAnUnloadedChunkLandsOnItsBlock(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void anOldBlockOnlyHomeInAnUnloadedChunkLandsOnItsBlock(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final step, which runs after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesOldFar");
-        ServerPlayer player = owner.player();
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesOldFar");
+        final ServerPlayer player = owner.player();
         owner.moveTo(helper, new BlockPos(2, 1, 2));
-        BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
-        BlockPos far =
+        final BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
+        final BlockPos far =
                 new BlockPos(
                         here.getX() + 100_000,
                         level.getHeight(Heightmap.Types.MOTION_BLOCKING, here.getX(), here.getZ()),
                         here.getZ() + 24_000);
-        int chunkX = SectionPos.blockToSectionCoord(far.getX());
-        int chunkZ = SectionPos.blockToSectionCoord(far.getZ());
+        final int chunkX = SectionPos.blockToSectionCoord(far.getX());
+        final int chunkZ = SectionPos.blockToSectionCoord(far.getZ());
         helper.assertTrue(
                 !level.hasChunk(chunkX, chunkZ),
                 "The home's chunk must not be loaded before /home");
@@ -1312,8 +1332,8 @@ public final class SimpleHomesGameTests {
                                                         + "]}"))
                                 .getOrThrow(),
                         SimpleHomesConfig.maximumHomes());
-        Vec3 expected = Vec3.upFromBottomCenterOf(far, 0.5D);
-        long started = System.nanoTime();
+        final Vec3 expected = Vec3.upFromBottomCenterOf(far, 0.5D);
+        final long started = System.nanoTime();
         helper.startSequence()
                 .thenWaitUntil(
                         () -> {
@@ -1345,13 +1365,14 @@ public final class SimpleHomesGameTests {
                 .thenSucceed();
     }
 
-    public static void homesInLavaOrOverTheVoidFailWithoutMovingThePlayer(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void homesInLavaOrOverTheVoidFailWithoutMovingThePlayer(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         try (GameTestPlayer owner = GameTestPlayer.join(helper, "HomesDangerous")) {
-            ServerPlayer player = owner.player();
+            final ServerPlayer player = owner.player();
             owner.moveTo(helper, new BlockPos(2, 1, 2));
-            HomeData data = HomeData.get(level.getServer());
-            BlockPos lava = helper.absolutePos(new BlockPos(4, 1, 2));
+            final HomeData data = HomeData.get(level.getServer());
+            final BlockPos lava = helper.absolutePos(new BlockPos(4, 1, 2));
             helper.setBlock(new BlockPos(4, 1, 2), Blocks.LAVA);
             data.setHome(
                     player.getUUID(),
@@ -1362,7 +1383,7 @@ public final class SimpleHomesGameTests {
                             0.0F,
                             0.0F),
                     SimpleHomesConfig.maximumHomes());
-            Vec3 before = player.position();
+            final Vec3 before = player.position();
             owner.clearMessages();
             helper.assertTrue(
                     execute(helper, player, "home lava") == 0, "A home in lava must be refused");
@@ -1374,7 +1395,8 @@ public final class SimpleHomesGameTests {
                     "[SimpleHomes] Could not teleport to home 'lava' because it is in lava.",
                     0xFF5555);
 
-            BlockPos overVoid = helper.absolutePos(new BlockPos(2, 1, 2)).offset(2_000, 0, 2_000);
+            final BlockPos overVoid =
+                    helper.absolutePos(new BlockPos(2, 1, 2)).offset(2_000, 0, 2_000);
             level.getChunk(
                     SectionPos.blockToSectionCoord(overVoid.getX()),
                     SectionPos.blockToSectionCoord(overVoid.getZ()));
@@ -1408,20 +1430,21 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
-    public static void aHomeInLavaInAnUnloadedChunkFailsOnceTheChunkLoads(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void aHomeInLavaInAnUnloadedChunkFailsOnceTheChunkLoads(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
         // Closed inside the final step, which runs after this method has returned.
-        GameTestPlayer owner = GameTestPlayer.join(helper, "HomesLavaFar");
-        ServerPlayer player = owner.player();
+        final GameTestPlayer owner = GameTestPlayer.join(helper, "HomesLavaFar");
+        final ServerPlayer player = owner.player();
         owner.moveTo(helper, new BlockPos(2, 1, 2));
-        BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
-        BlockPos lava =
+        final BlockPos here = helper.absolutePos(new BlockPos(2, 1, 2));
+        final BlockPos lava =
                 new BlockPos(
                         here.getX() + 100_000,
                         level.getHeight(Heightmap.Types.MOTION_BLOCKING, here.getX(), here.getZ()),
                         here.getZ() + 96_000);
-        int chunkX = SectionPos.blockToSectionCoord(lava.getX());
-        int chunkZ = SectionPos.blockToSectionCoord(lava.getZ());
+        final int chunkX = SectionPos.blockToSectionCoord(lava.getX());
+        final int chunkZ = SectionPos.blockToSectionCoord(lava.getZ());
         helper.assertTrue(
                 !level.hasChunk(chunkX, chunkZ),
                 "The home's chunk must not be loaded before /home");
@@ -1437,8 +1460,8 @@ public final class SimpleHomesGameTests {
                                 0.0F,
                                 0.0F),
                         SimpleHomesConfig.maximumHomes());
-        Vec3 before = player.position();
-        long started = System.nanoTime();
+        final Vec3 before = player.position();
+        final long started = System.nanoTime();
         helper.startSequence()
                 .thenWaitUntil(
                         () -> {
@@ -1474,18 +1497,19 @@ public final class SimpleHomesGameTests {
     }
 
     private static List<String> suggestions(
-            GameTestHelper helper, ServerPlayer player, String input) {
-        var server = helper.getLevel().getServer();
-        var dispatcher = server.getCommands().getDispatcher();
-        var parse = dispatcher.parse(input, server.createCommandSourceStack().withEntity(player));
+            final GameTestHelper helper, final ServerPlayer player, final String input) {
+        final var server = helper.getLevel().getServer();
+        final var dispatcher = server.getCommands().getDispatcher();
+        final var parse =
+                dispatcher.parse(input, server.createCommandSourceStack().withEntity(player));
         return dispatcher.getCompletionSuggestions(parse).join().getList().stream()
                 .map(Suggestion::getText)
                 .toList();
     }
 
     private static boolean isUsageError(
-            GameTestHelper helper, ServerPlayer player, String command) {
-        var server = helper.getLevel().getServer();
+            final GameTestHelper helper, final ServerPlayer player, final String command) {
+        final var server = helper.getLevel().getServer();
         try {
             server.getCommands()
                     .getDispatcher()
@@ -1496,8 +1520,9 @@ public final class SimpleHomesGameTests {
         }
     }
 
-    private static int execute(GameTestHelper helper, ServerPlayer player, String command) {
-        var server = helper.getLevel().getServer();
+    private static int execute(
+            final GameTestHelper helper, final ServerPlayer player, final String command) {
+        final var server = helper.getLevel().getServer();
         try {
             return server.getCommands()
                     .getDispatcher()
