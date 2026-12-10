@@ -32,7 +32,7 @@ public final class HomeCommandRegistration {
 
     private HomeCommandRegistration() {}
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 literal("sethome")
                         .then(
@@ -89,21 +89,25 @@ public final class HomeCommandRegistration {
                 .suggests(HomeCommandRegistration::suggestOwnHomes);
     }
 
-    private static int grantNamedHome(CommandContext<CommandSourceStack> context)
+    private static int grantNamedHome(final CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         return changeAccess(context, true, StringArgumentType.getString(context, "name"));
     }
 
-    private static int revokeNamedHome(CommandContext<CommandSourceStack> context)
+    private static int revokeNamedHome(final CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         return changeAccess(context, false, StringArgumentType.getString(context, "name"));
     }
 
-    private static int setHome(CommandContext<CommandSourceStack> context) {
-        ServerPlayer player = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
-        if (player == null) return 0;
-        String name = normalizedName(StringArgumentType.getString(context, "name"), player);
-        if (name == null) return 0;
+    private static int setHome(final CommandContext<CommandSourceStack> context) {
+        final ServerPlayer player = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
+        if (player == null) {
+            return 0;
+        }
+        final String name = normalizedName(StringArgumentType.getString(context, "name"), player);
+        if (name == null) {
+            return 0;
+        }
         if (name.equals(RESERVED_NAME)) {
             SimpleHomes.FEEDBACK.error(
                     player,
@@ -112,31 +116,35 @@ public final class HomeCommandRegistration {
                     RESERVED_NAME);
             return 0;
         }
-        HomeData.SetResult result =
+        final HomeData.EnumSetResult result =
                 HomeData.get(context.getSource().getServer())
                         .setHome(
                                 player.getUUID(),
                                 name,
                                 HomeLocation.from(player),
                                 SimpleHomesConfig.maximumHomes());
-        if (result == HomeData.SetResult.LIMIT_REACHED) {
+        if (result == HomeData.EnumSetResult.LIMIT_REACHED) {
             SimpleHomes.FEEDBACK.error(
                     player,
                     "You already have the maximum of %d homes.",
                     SimpleHomesConfig.maximumHomes());
             return 0;
         }
-        String action = result == HomeData.SetResult.CREATED ? "Created" : "Updated";
+        final String action = result == HomeData.EnumSetResult.CREATED ? "Created" : "Updated";
         SimpleHomes.FEEDBACK.success(player, "%s home '%s'.", action, name);
         return 1;
     }
 
-    private static int teleportHome(CommandContext<CommandSourceStack> context) {
-        ServerPlayer player = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
-        if (player == null) return 0;
-        String name = normalizedName(StringArgumentType.getString(context, "name"), player);
-        if (name == null) return 0;
-        HomeLocation home =
+    private static int teleportHome(final CommandContext<CommandSourceStack> context) {
+        final ServerPlayer player = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
+        if (player == null) {
+            return 0;
+        }
+        final String name = normalizedName(StringArgumentType.getString(context, "name"), player);
+        if (name == null) {
+            return 0;
+        }
+        final HomeLocation home =
                 HomeData.get(context.getSource().getServer())
                         .getHome(player.getUUID(), name)
                         .orElse(null);
@@ -147,27 +155,32 @@ public final class HomeCommandRegistration {
         return HomeTeleportService.teleport(player, home, "home '" + name + "'");
     }
 
-    private static int teleportOtherHome(CommandContext<CommandSourceStack> context)
+    private static int teleportOtherHome(final CommandContext<CommandSourceStack> context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        ServerPlayer guest = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
-        if (guest == null) return 0;
-        String name = normalizedName(StringArgumentType.getString(context, "name"), guest);
-        if (name == null) return 0;
-        HomeData data = HomeData.get(context.getSource().getServer());
-        Collection<NameAndId> owners =
+        final ServerPlayer guest = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
+        if (guest == null) {
+            return 0;
+        }
+        final String name = normalizedName(StringArgumentType.getString(context, "name"), guest);
+        if (name == null) {
+            return 0;
+        }
+        final HomeData data = HomeData.get(context.getSource().getServer());
+        final Collection<NameAndId> owners =
                 players(context, "player", data.ownersAllowing(name, guest.getUUID()));
         if (owners.size() > 1) {
             SimpleHomes.FEEDBACK.error(guest, "Select exactly one home owner.");
             return 0;
         }
-        NameAndId owner = owners.isEmpty() ? null : owners.iterator().next();
+        final NameAndId owner = owners.isEmpty() ? null : owners.iterator().next();
         if (owner == null || !data.allows(owner.id(), name, guest.getUUID())) {
-            String ownerName = owner == null ? typedArgument(context, "player") : owner.name();
+            final String ownerName =
+                    owner == null ? typedArgument(context, "player") : owner.name();
             SimpleHomes.FEEDBACK.error(
                     guest, "%s has not shared home '%s' with you.", ownerName, name);
             return 0;
         }
-        HomeLocation home = data.getHome(owner.id(), name).orElse(null);
+        final HomeLocation home = data.getHome(owner.id(), name).orElse(null);
         if (home == null) {
             SimpleHomes.FEEDBACK.error(
                     guest, "%s does not have a home named '%s'.", owner.name(), name);
@@ -177,14 +190,20 @@ public final class HomeCommandRegistration {
     }
 
     private static int changeAccess(
-            CommandContext<CommandSourceStack> context, boolean grant, String rawName)
+            final CommandContext<CommandSourceStack> context,
+            final boolean grant,
+            final String rawName)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        ServerPlayer owner = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
-        if (owner == null) return 0;
-        String name = normalizedName(rawName, owner);
-        if (name == null) return 0;
-        HomeData data = HomeData.get(context.getSource().getServer());
-        Collection<UUID> guests =
+        final ServerPlayer owner = SimpleHomes.FEEDBACK.requirePlayer(context.getSource());
+        if (owner == null) {
+            return 0;
+        }
+        final String name = normalizedName(rawName, owner);
+        if (name == null) {
+            return 0;
+        }
+        final HomeData data = HomeData.get(context.getSource().getServer());
+        final Collection<UUID> guests =
                 grant
                         ? EntityArgument.getPlayers(context, "players").stream()
                                 .map(ServerPlayer::getUUID)
@@ -192,7 +211,7 @@ public final class HomeCommandRegistration {
                         : players(context, "players", data.guests(owner.getUUID(), name)).stream()
                                 .map(NameAndId::id)
                                 .toList();
-        int changed =
+        final int changed =
                 grant
                         ? data.grant(owner.getUUID(), name, guests)
                         : data.revoke(owner.getUUID(), name, guests);
@@ -200,7 +219,7 @@ public final class HomeCommandRegistration {
             SimpleHomes.FEEDBACK.error(owner, "You do not have a home named '%s'.", name);
             return 0;
         }
-        String verb = grant ? "Granted" : "Revoked";
+        final String verb = grant ? "Granted" : "Revoked";
         if (changed == 0) {
             SimpleHomes.FEEDBACK.neutral(owner, "%s home access for 0 player(s).", verb);
         } else {
@@ -212,19 +231,24 @@ public final class HomeCommandRegistration {
     // A completion request from a source that is not a player gets no suggestions and no message:
     // requirePlayer would answer a Tab press with chat.
     private static CompletableFuture<Suggestions> suggestOwnHomes(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        ServerPlayer player = context.getSource().getPlayer();
-        if (player == null) return Suggestions.empty();
+            final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
+        final ServerPlayer player = context.getSource().getPlayer();
+        if (player == null) {
+            return Suggestions.empty();
+        }
         return SharedSuggestionProvider.suggest(
                 HomeData.get(context.getSource().getServer()).homeNames(player.getUUID()), builder);
     }
 
     private static CompletableFuture<Suggestions> suggestGuests(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        ServerPlayer owner = context.getSource().getPlayer();
-        if (owner == null) return Suggestions.empty();
-        String name = StringArgumentType.getString(context, "name").toLowerCase(Locale.ROOT);
-        UserNameToIdResolver names = context.getSource().getServer().services().nameToIdCache();
+            final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
+        final ServerPlayer owner = context.getSource().getPlayer();
+        if (owner == null) {
+            return Suggestions.empty();
+        }
+        final String name = StringArgumentType.getString(context, "name").toLowerCase(Locale.ROOT);
+        final UserNameToIdResolver names =
+                context.getSource().getServer().services().nameToIdCache();
         return SharedSuggestionProvider.suggest(
                 HomeData.get(context.getSource().getServer()).guests(owner.getUUID(), name).stream()
                         .flatMap(guest -> names.get(guest).stream())
@@ -238,11 +262,11 @@ public final class HomeCommandRegistration {
      * {@code candidates} whose cached name is the name typed.
      */
     private static Collection<NameAndId> players(
-            CommandContext<CommandSourceStack> context,
-            String argument,
-            Collection<UUID> candidates)
+            final CommandContext<CommandSourceStack> context,
+            final String argument,
+            final Collection<UUID> candidates)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        GameProfileArgument.Result result =
+        final GameProfileArgument.Result result =
                 context.getArgument(argument, GameProfileArgument.Result.class);
         if (result instanceof GameProfileArgument.SelectorResult) {
             return result.getNames(context.getSource());
@@ -252,8 +276,9 @@ public final class HomeCommandRegistration {
         // usercache.json (GameProfileArgument.java:63-66, CachedUserNameToIdResolver.java:63-69,
         // 118-120). The lookup by UUID only reads the cache
         // (CachedUserNameToIdResolver.java:135-143).
-        String typed = typedArgument(context, argument);
-        UserNameToIdResolver names = context.getSource().getServer().services().nameToIdCache();
+        final String typed = typedArgument(context, argument);
+        final UserNameToIdResolver names =
+                context.getSource().getServer().services().nameToIdCache();
         return candidates.stream()
                 .flatMap(candidate -> names.get(candidate).stream())
                 .filter(player -> player.name().equalsIgnoreCase(typed))
@@ -261,7 +286,7 @@ public final class HomeCommandRegistration {
     }
 
     private static String typedArgument(
-            CommandContext<CommandSourceStack> context, String argument) {
+            final CommandContext<CommandSourceStack> context, final String argument) {
         for (ParsedCommandNode<CommandSourceStack> node : context.getNodes()) {
             if (node.getNode().getName().equals(argument)) {
                 return node.getRange().get(context.getInput());
@@ -270,9 +295,11 @@ public final class HomeCommandRegistration {
         throw new IllegalArgumentException("No argument named " + argument);
     }
 
-    private static String normalizedName(String rawName, ServerPlayer player) {
-        String name = rawName.toLowerCase(Locale.ROOT);
-        if (VALID_NAME.matcher(name).matches()) return name;
+    private static String normalizedName(final String rawName, final ServerPlayer player) {
+        final String name = rawName.toLowerCase(Locale.ROOT);
+        if (VALID_NAME.matcher(name).matches()) {
+            return name;
+        }
         SimpleHomes.FEEDBACK.error(
                 player,
                 "Home names must be 1-32 characters using letters, numbers, underscores, or hyphens.");

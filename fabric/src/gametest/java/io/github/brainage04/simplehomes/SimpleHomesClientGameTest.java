@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 @SuppressWarnings("UnstableApiUsage")
 public final class SimpleHomesClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         ClientGameTestServers.withDedicatedServer(
                 context,
                 ClientGameTestServers.flatServerProperties(),
@@ -27,7 +27,7 @@ public final class SimpleHomesClientGameTest implements FabricClientGameTest {
                         context.waitTicks(20);
                         server.runOnServer(
                                 minecraftServer -> {
-                                    ServerPlayer player = player(minecraftServer);
+                                    final ServerPlayer player = player(minecraftServer);
                                     if (HomeData.get(minecraftServer)
                                             .getHome(player.getUUID(), "base")
                                             .isEmpty()) {
@@ -39,7 +39,7 @@ public final class SimpleHomesClientGameTest implements FabricClientGameTest {
 
                         server.runOnServer(
                                 minecraftServer -> {
-                                    ServerPlayer player = player(minecraftServer);
+                                    final ServerPlayer player = player(minecraftServer);
                                     player.teleportTo(
                                             player.level(),
                                             player.getX() + 12.0D,
@@ -55,8 +55,8 @@ public final class SimpleHomesClientGameTest implements FabricClientGameTest {
                         context.waitTicks(20);
                         server.runOnServer(
                                 minecraftServer -> {
-                                    ServerPlayer player = player(minecraftServer);
-                                    HomeLocation home =
+                                    final ServerPlayer player = player(minecraftServer);
+                                    final HomeLocation home =
                                             HomeData.get(minecraftServer)
                                                     .getHome(player.getUUID(), "base")
                                                     .orElseThrow();
@@ -69,8 +69,9 @@ public final class SimpleHomesClientGameTest implements FabricClientGameTest {
                                                             BlockPos.containing(
                                                                     home.position()
                                                                             .left()
-                                                                            .orElseThrow())))
+                                                                            .orElseThrow()))) {
                                         return;
+                                    }
                                     throw new AssertionError(
                                             "The client /home command must restore the saved"
                                                     + " dimension and block position.");
@@ -84,7 +85,7 @@ public final class SimpleHomesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static ServerPlayer player(MinecraftServer minecraftServer) {
+    private static ServerPlayer player(final MinecraftServer minecraftServer) {
         return minecraftServer.getPlayerList().getPlayers().getFirst();
     }
 }

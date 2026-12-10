@@ -1,40 +1,38 @@
 # SimpleHomes
 
-SimpleHomes is a server-side only Fabric and NeoForge mod for Minecraft 26.3 that adds named, persistent homes with explicit per-home sharing.
-
-Home names are case-insensitive and may contain 1-32 letters, numbers, underscores, or hyphens. The name `revoke` is reserved by `/sharehome revoke`, and `/sethome` refuses it with a message. A home that an older version saved under that name still teleports with `/home revoke` and loses its guests with `/sharehome revoke revoke <players>`, but it cannot be shared with anyone new, because `/sharehome revoke` always reads the word after it as a home name. Sharing one home does not expose any other home belonging to the same player.
+SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that adds named, persistent homes with explicit per-home sharing.
 
 ## Features
 
-- Named, persistent homes.
-- Explicit per-home sharing.
-- A configurable per-player home limit.
+- **Named homes**: persistent, case-insensitive names of 1-32 letters, numbers, underscores or hyphens (`revoke` is reserved by `/sharehome revoke`)
+- **Per-home sharing**: share one home with chosen players, and sharing one home exposes none of your others
+- **Home limit**: configurable per player, and updating an existing home still works at the limit
+- **Safe teleports**: `/home` fails and you stay put if blocks fill the spot so you could not crawl there, or it is in lava or over the void
+- **Unloaded chunks**: a home in a chunk nobody has loaded still works, you are told it is loading and arrive a moment later
+- **Messages**: [BrainageLib](https://github.com/brainage04/BrainageLib#commands)'s style, a grey `[SimpleHomes]` prefix with a green body for success and a red body for errors, UI click sound on `/sethome`, `/home`, `/sharehome` and `/homeof`
+- **BrainageLib integration**: listed in [BrainageLib's `/servermods` help](https://github.com/brainage04/BrainageLib#commands) and the first-join notice, and a command only a player can use gets its "This command can only be used by players!" message from the console
 
-## Getting started
+## Requirements
 
-- Fabric Loader >=0.19.5 with Fabric API, or NeoForge >=26.3.0.99.
-- BrainageLib >=2.0.0 <3.0.0 for the matching loader.
-- Install exactly one matching JAR on the server: the Fabric JAR with Fabric API, or the NeoForge JAR with NeoForge. Vanilla clients can join without installing the mod.
+- Minecraft 26.3
+- Java 25+
+- Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.3.0.99+
+- [BrainageLib](https://github.com/brainage04/BrainageLib) 2.0.0+ and below 3.0.0 ([download the latest release](https://github.com/brainage04/BrainageLib/releases/latest))
 
 ## Commands
 
-- `/sethome <name>` – creates a home at your current dimension, position, yaw, and pitch, or updates an existing home with that name.
-- `/home <name>` – teleports you to one of your homes. If blocks now fill that spot, so that you could not even crawl there, or it is in lava or over the void, where no block lies below it down to the minimum build height, the command fails and you stay where you are. A home in a chunk that nobody has loaded still works: its chunk is loaded in the background first, which vanilla's own spawn search does too, and the checks and the teleport follow once it is there. You are told that the home is loading, and you arrive a moment later.
-- `/sharehome <name> <players>` – grants the selected online players access to one of your homes.
-- `/sharehome revoke <name> <players>` – revokes that access, also from players who are offline. It suggests the players who have access. After `/sharehome revoke ` the completion lists your home names.
-- `/homeof <player> <name>` – teleports to that player's home when they have shared it with you, also while they are offline. The same checks as `/home` apply.
-- `/simplehomes` or `/simplehomes help` – lists these commands and your home limit.
+- `/sethome <name>` - creates a home at your current dimension, position, yaw and pitch, or updates the home with that name
+- `/home <name>` - teleports you to one of your homes
+- `/sharehome <name> <players>` - grants the selected online players access to one of your homes
+- `/sharehome revoke <name> <players>` - revokes that access, also from players who are offline, and suggests the players who have access. After `/sharehome revoke ` the completion lists your home names
+- `/homeof <player> <name>` - teleports to that player's home when they have shared it with you, also while they are offline, with the same checks as `/home`
+- `/simplehomes`, `/simplehomes help` - lists these commands and your home limit
 
-Messages use BrainageLib's style: a grey `[SimpleHomes]` prefix with a green body for success and a red body for errors. SimpleHomes is listed in BrainageLib's `/servermods` help and first-join notice. `/sethome`, `/home`, `/sharehome` and `/homeof` answer a player with a UI click sound; `/simplehomes` and `/simplehomes help` do not. A command only a player can use, run from the console, gets BrainageLib's shared "This command can only be used by players!" message.
+`/homeof` and `/sharehome revoke` look a typed name up only in the server's name cache (`usercache.json`), never through Mojang. The cache holds the players the server has seen recently and saves at most 1000 of them, so a player who has dropped out of it cannot be named until they join again. Operators can still pick online players with selectors such as `@p`. When two cached players have the same name, `/homeof` with that name refuses with "Select exactly one home owner." if both shared a home of that name with you, and `/sharehome revoke` with that name revokes both.
 
-## Known limits
+## Config
 
-- `/homeof` and `/sharehome revoke` look a typed name up only in the server's name cache (`usercache.json`), never through Mojang. The cache holds the players the server has seen recently and saves at most 1000 of them, so a player who has dropped out of it cannot be named until they join again. Operators can still pick online players with selectors such as `@p`.
-- When two cached players have the same name (one was renamed and another took the name), `/homeof` with that name refuses with "Select exactly one home owner." if both shared a home of that name with you, and `/sharehome revoke` with that name revokes both.
-
-## Configuration
-
-The first launch creates `config/simplehomes.json`:
+`config/simplehomes.json` is created on the first launch, and the server needs a restart after a change:
 
 ```json
 {
@@ -42,14 +40,11 @@ The first launch creates `config/simplehomes.json`:
 }
 ```
 
-`maximumHomes` must be a whole number from 1 to 2147483647. Updating an existing home remains possible when a player has reached the limit. Restart the server after changing the file.
-
-## Compatibility
-
-No known incompatibilities.
+- **maximumHomes**: homes per player, a whole number from 1 to 2147483647
 
 ## Documentation
 
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) – build and GameTest commands.
-- [docs/RELEASE.md](docs/RELEASE.md) – release automation.
-- [docs/MODRINTH.md](docs/MODRINTH.md) – optional Modrinth publishing.
+- [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md)
+- [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
+- [Modrinth publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
+- [CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/CURSEFORGE.md)

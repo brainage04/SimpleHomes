@@ -21,8 +21,8 @@ public final class SimpleHomesConfig {
         return settings.maximumHomes();
     }
 
-    public static void load(Path configDirectory) {
-        ConfigFile<Settings> file =
+    public static void load(final Path configDirectory) {
+        final ConfigFile<Settings> file =
                 ConfigFile.builder(
                                 configDirectory.resolve("simplehomes.json"),
                                 GSON,
@@ -39,12 +39,12 @@ public final class SimpleHomesConfig {
         settings = file.value();
     }
 
-    private static Settings decode(JsonElement document) {
+    private static Settings decode(final JsonElement document) {
         if (!(document instanceof JsonObject root)
                 || !(root.get("maximumHomes") instanceof JsonPrimitive value)) {
             throw new JsonParseException("maximumHomes must be a whole number");
         }
-        int configured;
+        final int configured;
         try {
             configured = value.getAsBigDecimal().intValueExact();
         } catch (ArithmeticException | NumberFormatException exception) {

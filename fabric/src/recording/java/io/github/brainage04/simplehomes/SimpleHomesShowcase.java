@@ -13,15 +13,15 @@ public final class SimpleHomesShowcase {
     private SimpleHomesShowcase() {}
 
     /** Keeps the chat open, so the film shows each command's reply. */
-    public static void openChat(ClientGameTestContext context) {
+    public static void openChat(final ClientGameTestContext context) {
         context.runOnClient(client -> client.setScreenAndShow(new ChatScreen("", false)));
     }
 
-    public static void closeChat(ClientGameTestContext context) {
+    public static void closeChat(final ClientGameTestContext context) {
         context.runOnClient(client -> client.setScreenAndShow(null));
     }
 
-    public static void homeCreated(ClientGameTestContext context) {
+    public static void homeCreated(final ClientGameTestContext context) {
         ClientGameTestRecorder.showStepAndHold(
                 context,
                 "simplehomes.create",
@@ -31,7 +31,7 @@ public final class SimpleHomesShowcase {
                 SHOT_TICKS);
     }
 
-    public static void homeRestored(ClientGameTestContext context) {
+    public static void homeRestored(final ClientGameTestContext context) {
         ClientGameTestRecorder.showStepAndHold(
                 context,
                 "simplehomes.teleport",
@@ -41,8 +41,9 @@ public final class SimpleHomesShowcase {
     }
 
     /** Shares the home with its owner, which changes nothing, and shows the reply. */
-    public static void shareWithYourself(ClientGameTestContext context) {
-        String playerName = context.computeOnClient(client -> client.player.getName().getString());
+    public static void shareWithYourself(final ClientGameTestContext context) {
+        final String playerName =
+                context.computeOnClient(client -> client.player.getName().getString());
         ClientGameTestCommands.runCommand(context, "sharehome base " + playerName);
         context.waitTicks(20);
         ClientGameTestRecorder.showStepAndHold(
