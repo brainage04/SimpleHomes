@@ -1,7 +1,12 @@
 {
+  "slug": "brainage-simple-homes",
   "categories": [
     "utility"
   ],
   "additional_categories": [],
-  "dependency_overrides": {}
+  "dependency_overrides": {
+    "brainagelib": {
+      "project_slug": "brainage-lib"
+    }
+  }
 }
