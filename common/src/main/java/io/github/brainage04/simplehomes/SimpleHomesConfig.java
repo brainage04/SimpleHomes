@@ -28,7 +28,6 @@ public final class SimpleHomesConfig {
         return settings().maximumHomes;
     }
 
-    /** Loads the file, creating it with the defaults when it is missing. */
     public static synchronized boolean initialize(final Path configDirectory) {
         file =
                 ConfigFile.builder(
@@ -43,8 +42,7 @@ public final class SimpleHomesConfig {
         return !file.loadOrCreate().failed();
     }
 
-    /** Re-reads the file. A file that fails to load keeps the values in effect. */
-    public static boolean reload() {
+    public static synchronized boolean reload() {
         return file.reload();
     }
 

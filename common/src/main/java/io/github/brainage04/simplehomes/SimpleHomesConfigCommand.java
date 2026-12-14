@@ -9,7 +9,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
-/** The operator-only {@code /simplehomes config} commands. */
 final class SimpleHomesConfigCommand {
     private static final String STATUS = "status";
 

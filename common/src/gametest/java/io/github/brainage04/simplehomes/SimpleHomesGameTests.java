@@ -84,7 +84,9 @@ public final class SimpleHomesGameTests {
                                 .withPermission(PermissionSet.NO_PERMISSIONS));
                 helper.assertTrue(false, "A source without permission must not reach the config");
             } catch (CommandSyntaxException expected) {
-                helper.assertTrue(SimpleHomesConfig.maximumHomes() == 10, "Nothing may change");
+                helper.assertTrue(
+                        SimpleHomesConfig.maximumHomes() == SimpleHomesConfig.DEFAULT_MAXIMUM_HOMES,
+                        "Nothing may change");
             }
             helper.assertTrue(
                     dispatcher.execute("simplehomes config maximumHomes 3", console) == 1,
@@ -93,6 +95,11 @@ public final class SimpleHomesGameTests {
                     SimpleHomesConfig.maximumHomes() == 3
                             && Files.readString(file).contains("\"maximumHomes\": 3"),
                     "The new limit must apply at once and be saved");
+            final var help = new CapturedCommandOutput();
+            server.getCommands().performPrefixedCommand(help.source(server), "simplehomes help");
+            helper.assertTrue(
+                    help.text().contains("You can have up to 3 homes."),
+                    "Help must show the limit set a moment ago, got " + help.text());
             for (String name : List.of("one", "two", "three")) {
                 helper.assertTrue(
                         data.setHome(

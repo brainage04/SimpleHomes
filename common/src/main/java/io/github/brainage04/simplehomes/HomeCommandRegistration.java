@@ -30,6 +30,15 @@ public final class HomeCommandRegistration {
     /** The word /sharehome uses for taking access away, so it cannot also be a home name. */
     private static final String RESERVED_NAME = "revoke";
 
+    private static final HelpPage HELP =
+            HelpPage.create(SimpleHomes.FEEDBACK, "simplehomes")
+                    .line("/sethome <name> - create or update a home where you stand")
+                    .line("/home <name> - teleport to one of your homes")
+                    .line("/sharehome <name> <players> - let players use one of your homes")
+                    .line("/sharehome revoke <name> <players> - take that access away again")
+                    .line("/homeof <player> <name> - teleport to a home someone shared with you")
+                    .line("/simplehomes config - operators: show or change the settings");
+
     private HomeCommandRegistration() {}
 
     public static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -74,16 +83,18 @@ public final class HomeCommandRegistration {
                                                         .executes(
                                                                 HomeCommandRegistration
                                                                         ::grantNamedHome))));
-        HelpPage.create(SimpleHomes.FEEDBACK, "simplehomes")
-                .line("/sethome <name> - create or update a home where you stand")
-                .line("/home <name> - teleport to one of your homes")
-                .line("/sharehome <name> <players> - let players use one of your homes")
-                .line("/sharehome revoke <name> <players> - take that access away again")
-                .line("/homeof <player> <name> - teleport to a home someone shared with you")
-                .line("/simplehomes config - operators: show or change the settings")
-                .line("You can have up to %d homes.", SimpleHomesConfig.maximumHomes())
-                .register(dispatcher);
+        HELP.register(dispatcher);
+        dispatcher.register(
+                literal("simplehomes")
+                        .executes(context -> showHelp(context.getSource()))
+                        .then(literal("help").executes(context -> showHelp(context.getSource()))));
         SimpleHomesConfigCommand.register(dispatcher);
+    }
+
+    private static int showHelp(final CommandSourceStack source) {
+        HELP.show(source);
+        return SimpleHomes.FEEDBACK.neutral(
+                source, "You can have up to %d homes.", SimpleHomesConfig.maximumHomes());
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> ownHomeName() {

@@ -65,9 +65,22 @@ class SimpleHomesTest {
         assertEquals(SimpleHomesConfig.DEFAULT_MAXIMUM_HOMES, SimpleHomesConfig.maximumHomes());
         assertEquals("{\n  \"maximumHomes\": 10\n}\n", Files.readString(config));
         Files.writeString(config, "{\"maximumHomes\":3}");
-        assertEquals(10, SimpleHomesConfig.maximumHomes());
+        assertEquals(SimpleHomesConfig.DEFAULT_MAXIMUM_HOMES, SimpleHomesConfig.maximumHomes());
         assertTrue(SimpleHomesConfig.reload());
         assertEquals(3, SimpleHomesConfig.maximumHomes());
+    }
+
+    @Test
+    void aValidFileIsNeverRewrittenByALoad(@TempDir final Path directory) throws IOException {
+        final Path config = directory.resolve("simplehomes.json");
+        final String written = "{\n  \"maximumHomes\": 7\n}" + System.lineSeparator();
+        Files.writeString(config, written);
+        assertTrue(SimpleHomesConfig.initialize(directory));
+        assertEquals(7, SimpleHomesConfig.maximumHomes());
+        assertEquals(written, Files.readString(config));
+        assertTrue(SimpleHomesConfig.reload());
+        assertEquals(7, SimpleHomesConfig.maximumHomes());
+        assertEquals(written, Files.readString(config));
     }
 
     @Test
@@ -94,6 +107,7 @@ class SimpleHomesTest {
                         "{\"maximumHomes\":-1}",
                         "{\"maximumHomes\":\"bad\"}",
                         "{\"maximumHomes\":1.5}",
+                        "{\"maximumHomes\":4294967297}",
                         "{\"maximumHomes\":2147483648}",
                         "{\"maximumHomes\":1e100}")) {
             Files.writeString(config, "{\"maximumHomes\":3}");
