@@ -10,7 +10,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - **Safe teleports**: `/home` fails and you stay put if blocks fill the spot so you could not crawl there, or it is in lava or over the void
 - **Unloaded chunks**: a home in a chunk nobody has loaded still works, you are told it is loading and arrive a moment later
 - **Messages**: [BrainageLib](https://github.com/brainage04/BrainageLib#commands)'s style, a grey `[SimpleHomes]` prefix with a green body for success and a red body for errors, UI click sound on `/sethome`, `/home`, `/sharehome` and `/homeof`
-- **BrainageLib integration**: listed in [BrainageLib's `/servermods` help](https://github.com/brainage04/BrainageLib#commands) and the first-join notice, and a command only a player can use gets its "This command can only be used by players!" message from the console
+- **Server mod list**: listed with its config command in [BrainageLib's `/servermods` help](https://github.com/brainage04/BrainageLib#commands) and the first-join notice, and a command only a player can use gets its "This command can only be used by players!" message from the console
 
 ## Requirements
 
@@ -27,12 +27,16 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - `/sharehome revoke <name> <players>` - revokes that access, also from players who are offline, and suggests the players who have access. After `/sharehome revoke ` the completion lists your home names
 - `/homeof <player> <name>` - teleports to that player's home when they have shared it with you, also while they are offline, with the same checks as `/home`
 - `/simplehomes`, `/simplehomes help` - lists these commands and your home limit
+- `/simplehomes config [status]` - shows every setting, for operators
+- `/simplehomes config maximumHomes [status]` - shows the home limit
+- `/simplehomes config maximumHomes <count>` - sets the home limit and saves it
+- `/simplehomes config reload` - re-reads `config/simplehomes.json`, and keeps the current settings when the file is invalid
 
 `/homeof` and `/sharehome revoke` look a typed name up only in the server's name cache (`usercache.json`), never through Mojang. The cache holds the players the server has seen recently and saves at most 1000 of them, so a player who has dropped out of it cannot be named until they join again. Operators can still pick online players with selectors such as `@p`. When two cached players have the same name, `/homeof` with that name refuses with "Select exactly one home owner." if both shared a home of that name with you, and `/sharehome revoke` with that name revokes both.
 
 ## Config
 
-`config/simplehomes.json` is created on the first launch, and the server needs a restart after a change:
+`config/simplehomes.json` is created on the first launch. Changes made with `/simplehomes config` apply at once and are saved. After editing the file, run `/simplehomes config reload`:
 
 ```json
 {
@@ -40,7 +44,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 }
 ```
 
-- **maximumHomes**: homes per player, a whole number from 1 to 2147483647
+- **maximumHomes**: homes per player, a whole number from 1 to 2147483647, default 10
 
 ## Documentation
 
