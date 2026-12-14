@@ -43,9 +43,7 @@ final class SimpleHomesConfigCommand {
     private static LiteralArgumentBuilder<CommandSourceStack> maximumHomes() {
         return literal(SimpleHomesConfig.MAXIMUM_HOMES)
                 .executes(context -> showMaximumHomes(context.getSource()))
-                .then(
-                        literal(STATUS)
-                                .executes(context -> showMaximumHomes(context.getSource())))
+                .then(literal(STATUS).executes(context -> showMaximumHomes(context.getSource())))
                 .then(
                         argument(
                                         "count",
@@ -87,8 +85,7 @@ final class SimpleHomesConfigCommand {
                     SimpleHomesConfig.FILE_NAME);
         }
         return SimpleHomes.FEEDBACK.success(
-                source,
-                "%s is now %d.", true, SimpleHomesConfig.MAXIMUM_HOMES, count);
+                source, "%s is now %d.", true, SimpleHomesConfig.MAXIMUM_HOMES, count);
     }
 
     private static int reload(final CommandSourceStack source) {
