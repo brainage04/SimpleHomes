@@ -83,7 +83,6 @@ public final class HomeCommandRegistration {
                                                         .executes(
                                                                 HomeCommandRegistration
                                                                         ::grantNamedHome))));
-        HELP.register(dispatcher);
         dispatcher.register(
                 literal("simplehomes")
                         .executes(context -> showHelp(context.getSource()))
