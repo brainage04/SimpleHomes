@@ -80,8 +80,10 @@ public final class HomeCommandRegistration {
                 .line("/sharehome <name> <players> - let players use one of your homes")
                 .line("/sharehome revoke <name> <players> - take that access away again")
                 .line("/homeof <player> <name> - teleport to a home someone shared with you")
+                .line("/simplehomes config - operators: show or change the settings")
                 .line("You can have up to %d homes.", SimpleHomesConfig.maximumHomes())
                 .register(dispatcher);
+        SimpleHomesConfigCommand.register(dispatcher);
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> ownHomeName() {

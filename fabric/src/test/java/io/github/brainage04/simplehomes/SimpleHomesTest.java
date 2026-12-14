@@ -58,78 +58,63 @@ class SimpleHomesTest {
     }
 
     @Test
-    void loadsTheConfigurableMaximumAndWritesTheDefault(@TempDir final Path directory)
-            throws IOException {
-        try {
-            SimpleHomesConfig.load(directory);
-            assertEquals(10, SimpleHomesConfig.maximumHomes());
-            assertTrue(
-                    Files.readString(directory.resolve("simplehomes.json"))
-                            .contains("\"maximumHomes\": 10"));
-            Files.writeString(directory.resolve("simplehomes.json"), "{\"maximumHomes\":3}");
-            SimpleHomesConfig.load(directory);
-            assertEquals(3, SimpleHomesConfig.maximumHomes());
-        } finally {
-            SimpleHomesConfig.load(directory.resolve("reset"));
-        }
-    }
-
-    @Test
-    void configWrittenByThePreviousVersionLoadsAndTheDefaultKeepsItsFormat(
-            @TempDir final Path directory) throws IOException {
-        final Path config = directory.resolve("simplehomes.json");
-        try {
-            SimpleHomesConfig.load(directory);
-            assertEquals("{\n  \"maximumHomes\": 10\n}\n", Files.readString(config));
-            final String previous = "{\n  \"maximumHomes\": 7\n}" + System.lineSeparator();
-            Files.writeString(config, previous);
-            SimpleHomesConfig.load(directory);
-            assertEquals(7, SimpleHomesConfig.maximumHomes());
-            assertEquals(previous, Files.readString(config));
-        } finally {
-            SimpleHomesConfig.load(directory.resolve("reset"));
-        }
-    }
-
-    @Test
-    void invalidConfigurationFallsBackWithoutOverwritingTheFile(@TempDir final Path directory)
+    void writesTheDefaultAndReadsAnEditedFileOnReload(@TempDir final Path directory)
             throws IOException {
         final Path config = directory.resolve("simplehomes.json");
-        try {
-            for (String json :
-                    List.of(
-                            "{",
-                            "null",
-                            "[]",
-                            "{}",
-                            "{\"maximumHomes\":0}",
-                            "{\"maximumHomes\":-1}",
-                            "{\"maximumHomes\":\"bad\"}")) {
-                Files.writeString(config, "{\"maximumHomes\":3}");
-                SimpleHomesConfig.load(directory);
-                Files.writeString(config, json);
-                SimpleHomesConfig.load(directory);
-                assertEquals(10, SimpleHomesConfig.maximumHomes(), json);
-                assertEquals(json, Files.readString(config));
-            }
-        } finally {
-            SimpleHomesConfig.load(directory.resolve("reset"));
+        assertTrue(SimpleHomesConfig.initialize(directory));
+        assertEquals(SimpleHomesConfig.DEFAULT_MAXIMUM_HOMES, SimpleHomesConfig.maximumHomes());
+        assertEquals("{\n  \"maximumHomes\": 10\n}\n", Files.readString(config));
+        Files.writeString(config, "{\"maximumHomes\":3}");
+        assertEquals(10, SimpleHomesConfig.maximumHomes());
+        assertTrue(SimpleHomesConfig.reload());
+        assertEquals(3, SimpleHomesConfig.maximumHomes());
+    }
+
+    @Test
+    void aChangedLimitAppliesAtOnceAndIsSaved(@TempDir final Path directory) throws IOException {
+        SimpleHomesConfig.initialize(directory);
+        assertTrue(SimpleHomesConfig.setMaximumHomes(Integer.MAX_VALUE));
+        assertEquals(Integer.MAX_VALUE, SimpleHomesConfig.maximumHomes());
+        assertTrue(Files.readString(directory.resolve("simplehomes.json")).contains("2147483647"));
+        SimpleHomesConfig.initialize(directory);
+        assertEquals(Integer.MAX_VALUE, SimpleHomesConfig.maximumHomes());
+    }
+
+    @Test
+    void aFileThatFailsToLoadKeepsTheLimitAndIsNeverOverwritten(@TempDir final Path directory)
+            throws IOException {
+        final Path config = directory.resolve("simplehomes.json");
+        for (String json :
+                List.of(
+                        "{",
+                        "null",
+                        "[]",
+                        "{}",
+                        "{\"maximumHomes\":0}",
+                        "{\"maximumHomes\":-1}",
+                        "{\"maximumHomes\":\"bad\"}",
+                        "{\"maximumHomes\":1.5}",
+                        "{\"maximumHomes\":2147483648}",
+                        "{\"maximumHomes\":1e100}")) {
+            Files.writeString(config, "{\"maximumHomes\":3}");
+            assertTrue(SimpleHomesConfig.initialize(directory));
+            Files.writeString(config, json);
+            assertFalse(SimpleHomesConfig.reload(), json);
+            assertEquals(3, SimpleHomesConfig.maximumHomes(), json);
+            assertFalse(SimpleHomesConfig.setMaximumHomes(5), json);
+            assertEquals(5, SimpleHomesConfig.maximumHomes(), json);
+            assertEquals(json, Files.readString(config));
         }
     }
 
     @Test
-    void fractionalAndOverflowingLimitsUseTheDefault(@TempDir final Path directory)
+    void aStartupFileThatFailsToLoadReportsItAndKeepsTheDefault(@TempDir final Path directory)
             throws IOException {
-        try {
-            for (String number : List.of("1.5", "4294967297", "2147483648", "1e100")) {
-                Files.writeString(
-                        directory.resolve("simplehomes.json"), "{\"maximumHomes\":" + number + "}");
-                SimpleHomesConfig.load(directory);
-                assertEquals(10, SimpleHomesConfig.maximumHomes(), number);
-            }
-        } finally {
-            SimpleHomesConfig.load(directory.resolve("reset"));
-        }
+        final Path config = directory.resolve("simplehomes.json");
+        Files.writeString(config, "{\"maximumHomes\":0}");
+        assertFalse(SimpleHomesConfig.initialize(directory));
+        assertEquals(SimpleHomesConfig.DEFAULT_MAXIMUM_HOMES, SimpleHomesConfig.maximumHomes());
+        assertEquals("{\"maximumHomes\":0}", Files.readString(config));
     }
 
     @Test

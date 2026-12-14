@@ -9,12 +9,16 @@ import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import io.netty.util.ReferenceCountUtil;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.UUIDUtil;
@@ -25,6 +29,7 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
@@ -54,6 +59,111 @@ public final class SimpleHomesGameTests {
             }
         }
         helper.succeed();
+    }
+
+    public static void operatorConfigCommandsSetReloadAndKeepExistingHomes(
+            final GameTestHelper helper) {
+        final int previous = SimpleHomesConfig.maximumHomes();
+        final var server = helper.getLevel().getServer();
+        final var dispatcher = server.getCommands().getDispatcher();
+        final CommandSourceStack console = server.createCommandSourceStack().withSuppressedOutput();
+        Path directory = null;
+        Path restored = null;
+        try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
+            directory = Files.createTempDirectory("simplehomes-gametest");
+            restored = Files.createTempDirectory("simplehomes-gametest");
+            SimpleHomesConfig.initialize(directory);
+            final Path file = directory.resolve(SimpleHomesConfig.FILE_NAME);
+            final ServerPlayer player = mock.player();
+            final HomeData data = HomeData.get(server);
+            try {
+                dispatcher.execute(
+                        "simplehomes config maximumHomes 2",
+                        server.createCommandSourceStack()
+                                .withEntity(player)
+                                .withPermission(PermissionSet.NO_PERMISSIONS));
+                helper.assertTrue(false, "A source without permission must not reach the config");
+            } catch (CommandSyntaxException expected) {
+                helper.assertTrue(SimpleHomesConfig.maximumHomes() == 10, "Nothing may change");
+            }
+            helper.assertTrue(
+                    dispatcher.execute("simplehomes config maximumHomes 3", console) == 1,
+                    "An operator must be able to set maximumHomes");
+            helper.assertTrue(
+                    SimpleHomesConfig.maximumHomes() == 3
+                            && Files.readString(file).contains("\"maximumHomes\": 3"),
+                    "The new limit must apply at once and be saved");
+            for (String name : List.of("one", "two", "three")) {
+                helper.assertTrue(
+                        data.setHome(
+                                        player.getUUID(),
+                                        name,
+                                        HomeLocation.from(player),
+                                        SimpleHomesConfig.maximumHomes())
+                                == HomeData.EnumSetResult.CREATED,
+                        "Home " + name + " must fit the raised limit");
+            }
+            dispatcher.execute("simplehomes config maximumHomes 1", console);
+            helper.assertTrue(
+                    data.homeNames(player.getUUID()).size() == 3,
+                    "Lowering the limit must not delete homes");
+            helper.assertTrue(
+                    data.setHome(
+                                    player.getUUID(),
+                                    "one",
+                                    HomeLocation.from(player),
+                                    SimpleHomesConfig.maximumHomes())
+                            == HomeData.EnumSetResult.UPDATED,
+                    "An existing home must stay updatable above the limit");
+            helper.assertTrue(
+                    data.setHome(
+                                    player.getUUID(),
+                                    "four",
+                                    HomeLocation.from(player),
+                                    SimpleHomesConfig.maximumHomes())
+                            == HomeData.EnumSetResult.LIMIT_REACHED,
+                    "A new home above the lowered limit must be refused");
+            Files.writeString(file, "{\"maximumHomes\": 7}");
+            helper.assertTrue(
+                    dispatcher.execute("simplehomes config reload", console) == 1
+                            && SimpleHomesConfig.maximumHomes() == 7,
+                    "Reload must apply an edited file");
+            Files.writeString(file, "{\"maximumHomes\": 0}");
+            helper.assertTrue(
+                    dispatcher.execute("simplehomes config reload", console) == 0
+                            && SimpleHomesConfig.maximumHomes() == 7
+                            && Files.readString(file).equals("{\"maximumHomes\": 0}"),
+                    "A rejected file must keep the limit and stay untouched");
+            try {
+                dispatcher.execute("simplehomes config maximumHomes 0", console);
+                helper.assertTrue(false, "A limit below 1 must be refused by the command");
+            } catch (CommandSyntaxException expected) {
+                helper.assertTrue(
+                        SimpleHomesConfig.maximumHomes() == 7, "A refused limit changes nothing");
+            }
+        } catch (IOException | CommandSyntaxException exception) {
+            throw new IllegalStateException(exception);
+        } finally {
+            SimpleHomesConfig.initialize(restored);
+            SimpleHomesConfig.setMaximumHomes(previous);
+            deleteTemporaryDirectory(directory);
+            deleteTemporaryDirectory(restored);
+        }
+        helper.succeed();
+    }
+
+    private static void deleteTemporaryDirectory(final Path directory) {
+        if (directory == null) {
+            return;
+        }
+        try (var files = Files.list(directory)) {
+            for (Path file : files.toList()) {
+                Files.deleteIfExists(file);
+            }
+            Files.deleteIfExists(directory);
+        } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     public static void namedHomesRespectLimitsAndTeleport(final GameTestHelper helper) {
@@ -310,7 +420,8 @@ public final class SimpleHomesGameTests {
                                 entry ->
                                         entry.modId().equals(SimpleHomes.MOD_ID)
                                                 && entry.helpCommand().equals("/simplehomes help")
-                                                && entry.adminConfigCommand() == null),
+                                                && "/simplehomes config"
+                                                        .equals(entry.adminConfigCommand())),
                 "SimpleHomes must be registered in /servermods");
         final var output = new CapturedCommandOutput();
         helper.getLevel()

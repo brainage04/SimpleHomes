@@ -19,6 +19,10 @@ public final class SimpleHomesNeoForgeGameTestRegistration {
                 SimpleHomesGameTests::allHomeCommandsAreRegistered);
         register(
                 event,
+                "operator_config_commands_set_reload_and_keep_existing_homes",
+                SimpleHomesGameTests::operatorConfigCommandsSetReloadAndKeepExistingHomes);
+        register(
+                event,
                 "named_homes_respect_limits_and_teleport",
                 SimpleHomesGameTests::namedHomesRespectLimitsAndTeleport);
         register(

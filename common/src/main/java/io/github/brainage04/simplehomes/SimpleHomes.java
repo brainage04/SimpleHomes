@@ -17,13 +17,14 @@ public final class SimpleHomes {
     private SimpleHomes() {}
 
     public static void initialize(final Path configDirectory) {
-        SimpleHomesConfig.load(configDirectory);
+        SimpleHomesConfig.initialize(configDirectory);
         ServerModHelpRegistry.register(
-                ServerModHelpEntry.playerOnly(
+                new ServerModHelpEntry(
                         MOD_ID,
                         MOD_NAME,
                         "Adds named, persistent homes that you can share with other players.",
-                        "/simplehomes help"));
+                        "/simplehomes help",
+                        "/simplehomes config"));
         LOGGER.info(
                 "{} initialized with a maximum of {} homes per player.",
                 MOD_NAME,

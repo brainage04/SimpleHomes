@@ -10,6 +10,11 @@ public final class SimpleHomesGameTest {
     }
 
     @GameTest
+    public void operatorConfigCommandsSetReloadAndKeepExistingHomes(final GameTestHelper helper) {
+        SimpleHomesGameTests.operatorConfigCommandsSetReloadAndKeepExistingHomes(helper);
+    }
+
+    @GameTest
     public void namedHomesRespectLimitsAndTeleport(final GameTestHelper helper) {
         SimpleHomesGameTests.namedHomesRespectLimitsAndTeleport(helper);
     }
