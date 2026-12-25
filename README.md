@@ -17,7 +17,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - Minecraft 26.3
 - Java 25+
 - Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.3.0.99+
-- [BrainageLib](https://github.com/brainage04/BrainageLib) 3.2.0+ and below 4.0.0 ([download the latest release](https://github.com/brainage04/BrainageLib/releases/latest))
+- [BrainageLib](https://github.com/brainage04/BrainageLib) 3.3.0+ and below 4.0.0 ([download the latest release](https://github.com/brainage04/BrainageLib/releases/latest))
 
 ## Commands
 

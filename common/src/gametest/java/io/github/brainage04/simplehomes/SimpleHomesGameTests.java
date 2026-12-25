@@ -224,13 +224,13 @@ public final class SimpleHomesGameTests {
                     execute(helper, owner.player(), "sharehome styled " + guestSelector) == 0,
                     "Repeated sharing must return 0");
             assertMessage(
-                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFF55);
+                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFFFF);
             owner.clearMessages();
             helper.assertTrue(
                     execute(helper, owner.player(), "sharehome styled @s") == 0,
                     "Sharing with yourself must return 0");
             assertMessage(
-                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFF55);
+                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFFFF);
             helper.assertTrue(
                     execute(helper, owner.player(), "sharehome revoke styled " + guestSelector)
                             == 1,
