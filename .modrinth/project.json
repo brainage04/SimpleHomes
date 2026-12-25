@@ -1,0 +1,12 @@
+{
+  "categories": [
+    "utility"
+  ],
+  "additional_categories": [],
+  "dependency_overrides": {
+    "brainagelib": {
+      "project_slug": "brainage-lib"
+    }
+  },
+  "wiki_url": "https://github.com/brainage04/SimpleHomes#readme"
+}

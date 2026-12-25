@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "Adds named homes that you can teleport to and share with other players",
+	"authors": ["brainage04"],
+	"contact": {
+		"homepage": "https://github.com/brainage04/SimpleHomes",
+		"sources": "https://github.com/brainage04/SimpleHomes",
+		"issues": "https://github.com/brainage04/SimpleHomes/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/simplehomes/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["io.github.brainage04.simplehomes.fabric.SimpleHomesFabric"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*",
+		"brainagelib": ">=${brainagelib_version} <4.0.0"
+	}
+}
