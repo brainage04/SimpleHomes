@@ -165,12 +165,13 @@ class SimpleHomesTest {
     }
 
     @Test
-    void sharingCountsOnlyNewGuestsAndMarksOnlyChangesDirty() {
+    void homesAndSharesMarkOnlyChangesDirtyAndCountOnlyNewGuests() {
         final HomeData data = new HomeData();
         final UUID owner = new UUID(0, 1);
         final UUID guest = new UUID(0, 2);
         assertEquals(-1, data.grant(owner, "missing", List.of(guest)));
         data.setHome(owner, "base", location(1), 1);
+        assertTrue(data.isDirty());
         data.setDirty(false);
         assertEquals(1, data.grant(owner, "base", List.of(owner, guest, guest)));
         assertTrue(data.isDirty());
