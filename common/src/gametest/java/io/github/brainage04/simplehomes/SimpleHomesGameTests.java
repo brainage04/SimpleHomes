@@ -660,6 +660,19 @@ public final class SimpleHomesGameTests {
                         execute(helper, rejoined.player(), "homeof HomesKeeper base") == 0,
                         "A revoked guest must be denied after rejoining");
             }
+            helper.assertTrue(
+                    execute(helper, owner.player(), "sharehome base homesleaver") == 1,
+                    "A cached guest can receive access while offline");
+            try (GameTestPlayer guest = GameTestPlayer.join(helper, leaver)) {
+                guest.moveTo(helper, new BlockPos(5, 1, 5));
+                helper.assertTrue(
+                        execute(helper, guest.player(), "homeof HomesKeeper base") == 1
+                                && guest.player().position().equals(owner.player().position()),
+                        "The returning guest must reach the shared home");
+            }
+            helper.assertTrue(
+                    execute(helper, owner.player(), "sharehome base HomesNotCached") == 0,
+                    "An unknown name must not grant access");
         }
         helper.succeed();
     }

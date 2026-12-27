@@ -13,15 +13,16 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.brainage04.brainagelib.command.CachedPlayerArgument;
 import io.github.brainage04.brainagelib.help.HelpPage;
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.CachedUserNameToIdResolver;
 import net.minecraft.server.players.NameAndId;
 
 public final class HomeCommandRegistration {
@@ -72,7 +73,9 @@ public final class HomeCommandRegistration {
                         .then(
                                 ownHomeName()
                                         .then(
-                                                argument("players", EntityArgument.players())
+                                                argument(
+                                                                "players",
+                                                                GameProfileArgument.gameProfile())
                                                         .executes(
                                                                 context ->
                                                                         changeAccess(
@@ -222,16 +225,12 @@ public final class HomeCommandRegistration {
             return 0;
         }
         final HomeData data = HomeData.get(context.getSource().getServer());
-        final Collection<UUID> guests =
-                grant
-                        ? EntityArgument.getPlayers(context, "players").stream()
-                                .map(ServerPlayer::getUUID)
-                                .toList()
-                        : CachedPlayerArgument.resolve(
-                                        context, "players", data.guests(owner.getUUID(), name))
-                                .stream()
-                                .map(NameAndId::id)
-                                .toList();
+        final Collection<UUID> candidates =
+                grant ? grantCandidates(context) : data.guests(owner.getUUID(), name);
+        final List<UUID> guests =
+                CachedPlayerArgument.resolve(context, "players", candidates).stream()
+                        .map(NameAndId::id)
+                        .toList();
         final int changed =
                 grant
                         ? data.grant(owner.getUUID(), name, guests)
@@ -252,6 +251,24 @@ public final class HomeCommandRegistration {
                     changed == 1 ? "player" : "players");
         }
         return changed;
+    }
+
+    private static List<UUID> grantCandidates(final CommandContext<CommandSourceStack> context) {
+        final String name = CachedPlayerArgument.typed(context, "players");
+        final ServerPlayer online = context.getSource().getServer().getPlayerList().getPlayer(name);
+        if (online != null) {
+            return List.of(online.getUUID());
+        }
+        // get(String) asks Mojang on a cache miss (CachedUserNameToIdResolver.java:118).
+        if (context.getSource().getServer().services().nameToIdCache()
+                instanceof CachedUserNameToIdResolver cache) {
+            final CachedUserNameToIdResolver.GameProfileInfo profile =
+                    cache.profilesByName.get(name.toLowerCase(Locale.ROOT));
+            if (profile != null) {
+                return List.of(profile.nameAndId().id());
+            }
+        }
+        return List.of();
     }
 
     // A completion request from a source that is not a player gets no suggestions and no message:

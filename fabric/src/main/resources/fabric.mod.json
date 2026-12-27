@@ -13,6 +13,7 @@
 	"license": "MIT",
 	"icon": "assets/simplehomes/icon.png",
 	"environment": "*",
+	"accessWidener": "simplehomes.accesswidener",
 	"entrypoints": {
 		"main": ["io.github.brainage04.simplehomes.fabric.SimpleHomesFabric"]
 	},
