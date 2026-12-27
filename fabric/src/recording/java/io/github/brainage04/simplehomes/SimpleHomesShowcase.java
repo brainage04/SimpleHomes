@@ -66,8 +66,6 @@ public final class SimpleHomesShowcase {
     /** The TPS on screen covers the last second, and setting up a scene can take one long tick. */
     private static final int SCENE_SETTLE_TICKS = SharedConstants.TICKS_PER_SECOND;
 
-    private static final int COMMAND_VISIBLE_TICKS = 8;
-
     /** Short, because nothing else moves until the scene's last second starts (R18). */
     private static final int FRIEND_COMMAND_VISIBLE_TICKS = 4;
 
@@ -579,10 +577,7 @@ public final class SimpleHomesShowcase {
 
     /** Types a command and fails unless the chat then holds {@code answer}. */
     private void type(final String command, final String answer) {
-        ClientGameTestStages.hold(
-                () ->
-                        ClientGameTestCommands.typeCommand(
-                                this.context, command, COMMAND_VISIBLE_TICKS));
+        ClientGameTestStages.hold(() -> ClientGameTestCommands.typeCommand(this.context, command));
         this.context.waitTicks(RESULT_TICKS);
         final List<String> chat = ClientGameTestCommands.chatLines(this.context);
         check(
