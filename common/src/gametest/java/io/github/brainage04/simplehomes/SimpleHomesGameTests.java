@@ -661,7 +661,7 @@ public final class SimpleHomesGameTests {
                         "A revoked guest must be denied after rejoining");
             }
             helper.assertTrue(
-                    execute(helper, owner.player(), "sharehome base homesleaver") == 1,
+                    execute(helper, owner.player(), "sharehome base HomesLeaver") == 1,
                     "A cached guest can receive access while offline");
             try (GameTestPlayer guest = GameTestPlayer.join(helper, leaver)) {
                 guest.moveTo(helper, new BlockPos(5, 1, 5));

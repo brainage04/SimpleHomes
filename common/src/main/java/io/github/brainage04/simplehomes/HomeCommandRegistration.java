@@ -20,10 +20,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.CachedUserNameToIdResolver;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.server.players.UserNameToIdResolver;
 
 public final class HomeCommandRegistration {
     private static final Pattern VALID_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
@@ -73,9 +76,7 @@ public final class HomeCommandRegistration {
                         .then(
                                 ownHomeName()
                                         .then(
-                                                argument(
-                                                                "players",
-                                                                GameProfileArgument.gameProfile())
+                                                argument("players", EntityArgument.players())
                                                         .executes(
                                                                 context ->
                                                                         changeAccess(
@@ -225,12 +226,12 @@ public final class HomeCommandRegistration {
             return 0;
         }
         final HomeData data = HomeData.get(context.getSource().getServer());
-        final Collection<UUID> candidates =
-                grant ? grantCandidates(context) : data.guests(owner.getUUID(), name);
-        final List<UUID> guests =
-                CachedPlayerArgument.resolve(context, "players", candidates).stream()
-                        .map(NameAndId::id)
-                        .toList();
+        final Collection<NameAndId> players =
+                grant
+                        ? grantPlayers(context)
+                        : CachedPlayerArgument.resolve(
+                                context, "players", data.guests(owner.getUUID(), name));
+        final List<UUID> guests = players.stream().map(NameAndId::id).toList();
         final int changed =
                 grant
                         ? data.grant(owner.getUUID(), name, guests)
@@ -253,22 +254,35 @@ public final class HomeCommandRegistration {
         return changed;
     }
 
-    private static List<UUID> grantCandidates(final CommandContext<CommandSourceStack> context) {
+    private static List<NameAndId> grantPlayers(final CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final EntitySelector selector = context.getArgument("players", EntitySelector.class);
+        final List<ServerPlayer> online = selector.findPlayers(context.getSource());
+        if (!online.isEmpty()) {
+            return online.stream().map(ServerPlayer::nameAndId).toList();
+        }
+        if (selector.usesSelector()) {
+            throw EntityArgument.NO_PLAYERS_FOUND.create();
+        }
         final String name = CachedPlayerArgument.typed(context, "players");
-        final ServerPlayer online = context.getSource().getServer().getPlayerList().getPlayer(name);
-        if (online != null) {
-            return List.of(online.getUUID());
-        }
+        final UserNameToIdResolver names =
+                context.getSource().getServer().services().nameToIdCache();
         // get(String) asks Mojang on a cache miss (CachedUserNameToIdResolver.java:118).
-        if (context.getSource().getServer().services().nameToIdCache()
-                instanceof CachedUserNameToIdResolver cache) {
-            final CachedUserNameToIdResolver.GameProfileInfo profile =
+        final NameAndId profile;
+        if (names instanceof CachedUserNameToIdResolver cache) {
+            final CachedUserNameToIdResolver.GameProfileInfo entry =
                     cache.profilesByName.get(name.toLowerCase(Locale.ROOT));
-            if (profile != null) {
-                return List.of(profile.nameAndId().id());
-            }
+            profile = entry == null ? null : entry.nameAndId();
+        } else {
+            profile = names.get(name).orElse(null);
         }
-        return List.of();
+        return profile == null
+                ? List.of()
+                : names
+                        .get(profile.id())
+                        .filter(player -> player.name().equalsIgnoreCase(name))
+                        .stream()
+                        .toList();
     }
 
     // A completion request from a source that is not a player gets no suggestions and no message:
