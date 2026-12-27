@@ -23,7 +23,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 
 - `/sethome <name>` - creates a home at your current dimension, position, yaw and pitch, or updates the home with that name
 - `/home <name>` - teleports you to one of your homes
-- `/sharehome <name> <players>` - grants the selected online players access to one of your homes
+- `/sharehome <name> <players>` - grants players access to one home, even while they are offline
 - `/sharehome revoke <name> <players>` - revokes that access, also from players who are offline, and suggests the players who have access. After `/sharehome revoke ` the completion lists your home names
 - `/homeof <player> <name>` - teleports to that player's home when they have shared it with you, also while they are offline, with the same checks as `/home`
 - `/simplehomes`, `/simplehomes help` - lists these commands and your home limit
@@ -33,7 +33,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 
 In single-player, you can use the `config` commands in your own world with cheats off. Command blocks and functions cannot use them.
 
-`/homeof` and `/sharehome revoke` look a typed name up only in the server's name cache (`usercache.json`), never through Mojang. The cache holds the players the server has seen recently and saves at most 1000 of them, so a player who has dropped out of it cannot be named until they join again. Operators can still pick online players with selectors such as `@p`. When two cached players have the same name, `/homeof` with that name refuses with "Select exactly one home owner." if both shared a home of that name with you, and `/sharehome revoke` with that name revokes both.
+`/homeof` and `/sharehome` look up offline players in the server's name cache (`usercache.json`), never through Mojang. The cache holds the players the server has seen recently and saves at most 1000 of them, so a player who has dropped out of it cannot be named until they join again. Operators can still pick online players with selectors such as `@p`. When two cached players have the same name, `/homeof` with that name refuses with "Select exactly one home owner." if both shared a home of that name with you, and `/sharehome revoke` with that name revokes both.
 
 ## Config
 

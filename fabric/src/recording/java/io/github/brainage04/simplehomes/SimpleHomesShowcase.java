@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.ChatFormatting;
@@ -126,7 +127,8 @@ public final class SimpleHomesShowcase {
         this.field = this.at(4.5D, 11.5D);
     }
 
-    public static void run(final ClientGameTestContext context) {
+    public static void run(
+            final ClientGameTestContext context, final Consumer<ServerPlayer> afterFilm) {
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
         final Properties properties = ClientGameTestServers.flatServerProperties();
         // The friend joins first and takes a slot, so the client needs a second one.
@@ -161,6 +163,7 @@ public final class SimpleHomesShowcase {
                                                         minecraftServer, "simplehomes help"));
                         context.runOnClient(_ -> ChatFit.check(help));
                         new SimpleHomesShowcase(context, server, playerName, floor[0]).film();
+                        server.runOnServer(minecraftServer -> afterFilm.accept(friend[0].player()));
                     } finally {
                         server.runOnServer(minecraftServer -> friend[0].close());
                     }
