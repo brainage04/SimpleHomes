@@ -9,8 +9,8 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - **Home limit**: configurable per player, and updating an existing home still works at the limit
 - **Safe teleports**: `/home` keeps you where you are and says why if blocks fill the spot so you could not crawl there, or it is in lava or over the void. Run the same command again within 30 seconds to go there anyway
 - **Unloaded chunks**: a home in a chunk nobody has loaded still works, you are told it is loading and arrive a moment later
-- **Messages**: [BrainageLib](https://github.com/brainage04/BrainageLib#commands)'s style, a grey `[SimpleHomes]` prefix with a green body for success and a red body for errors, UI click sound on `/sethome`, `/home`, `/sharehome` and `/homeof`
-- **BrainageLib integration**: listed in [BrainageLib's `/brainagelib` help](https://github.com/brainage04/BrainageLib#commands) and the first-join notice, and a command only a player can use gets its "This command can only be used by players!" message from the console
+- **Messages**: [BrainageLib](https://github.com/brainage04/BrainageLib#commands)'s style, a gray `[SimpleHomes]` prefix with a green body for success and a red body for errors, UI click sound on `/sethome`, `/home`, `/sharehome` and `/homeof`
+- **Command help**: listed in [BrainageLib's `/brainagelib` help](https://github.com/brainage04/BrainageLib#commands) and the first-join notice, and a command only a player can use gets its "This command can only be used by players!" message from the console
 
 ## Requirements
 

@@ -1,0 +1,3 @@
+SETTING_KEY | \bhomeFriend\b | The recording uses homeFriend as a player name, not a setting key.
+YELLOW | ^\[SimpleHomes\] Granted home access for 0 players\.$ | BrainageLib 3.2.0 uses yellow when access did not change.
+YELLOW | ^\[SimpleHomes\] Loading home '[A-Za-z0-9_-]+'\.\.\.$ | BrainageLib 3.2.0 marks a pending teleport in yellow until the chunk loads.
