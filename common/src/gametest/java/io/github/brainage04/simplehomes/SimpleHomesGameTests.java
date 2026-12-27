@@ -10,6 +10,10 @@ import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import io.netty.util.ReferenceCountUtil;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -28,6 +32,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.players.CachedUserNameToIdResolver;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.GameType;
@@ -631,6 +637,7 @@ public final class SimpleHomesGameTests {
 
     public static void ownersRevokeGuestsWhoAreOffline(final GameTestHelper helper) {
         final GameProfile leaver = new GameProfile(UUID.randomUUID(), "HomesLeaver");
+        checkDedicatedCache(helper, new NameAndId(leaver));
         try (GameTestPlayer owner = GameTestPlayer.join(helper, "HomesKeeper")) {
             owner.moveTo(helper, new BlockPos(2, 1, 2));
             helper.assertTrue(
@@ -675,6 +682,36 @@ public final class SimpleHomesGameTests {
                     "An unknown name must not grant access");
         }
         helper.succeed();
+    }
+
+    private static void checkDedicatedCache(final GameTestHelper helper, final NameAndId guest) {
+        try {
+            final Path directory = Files.createTempDirectory("simplehomes");
+            final Path file = directory.resolve("usercache.json");
+            try {
+                final CachedUserNameToIdResolver cache =
+                        new CachedUserNameToIdResolver(
+                                helper.getLevel().getServer().services().profileRepository(),
+                                file.toFile());
+                cache.add(guest);
+                helper.assertTrue(
+                        HomeCommandRegistration.offlineGuest(cache, "homesleaver")
+                                .equals(List.of(guest)),
+                        "Offline sharing must match a cached name regardless of case");
+                cache.add(new NameAndId(guest.id(), "RenamedGuest"));
+                helper.assertTrue(
+                        HomeCommandRegistration.offlineGuest(cache, "homesleaver").isEmpty(),
+                        "A former name must not grant access to the renamed player");
+                helper.assertTrue(
+                        HomeCommandRegistration.offlineGuest(cache, "HomesNotCached").isEmpty(),
+                        "An unknown name must not select a guest");
+            } finally {
+                Files.deleteIfExists(file);
+                Files.delete(directory);
+            }
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
     }
 
     public static void homeofRefusesTwoOwnersWithTheSameName(final GameTestHelper helper) {

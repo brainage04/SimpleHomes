@@ -264,9 +264,12 @@ public final class HomeCommandRegistration {
         if (selector.usesSelector()) {
             throw EntityArgument.NO_PLAYERS_FOUND.create();
         }
-        final String name = CachedPlayerArgument.typed(context, "players");
-        final UserNameToIdResolver names =
-                context.getSource().getServer().services().nameToIdCache();
+        return offlineGuest(
+                context.getSource().getServer().services().nameToIdCache(),
+                CachedPlayerArgument.typed(context, "players"));
+    }
+
+    static List<NameAndId> offlineGuest(final UserNameToIdResolver names, final String name) {
         // get(String) asks Mojang on a cache miss (CachedUserNameToIdResolver.java:118).
         final NameAndId profile;
         if (names instanceof CachedUserNameToIdResolver cache) {

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.ChatFormatting;
@@ -26,7 +27,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
-import net.minecraft.server.players.UserNameToIdResolver;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -127,7 +127,8 @@ public final class SimpleHomesShowcase {
         this.field = this.at(4.5D, 11.5D);
     }
 
-    public static void run(final ClientGameTestContext context) {
+    public static void run(
+            final ClientGameTestContext context, final Consumer<ServerPlayer> afterFilm) {
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
         final Properties properties = ClientGameTestServers.flatServerProperties();
         // The friend joins first and takes a slot, so the client needs a second one.
@@ -162,31 +163,11 @@ public final class SimpleHomesShowcase {
                                                         minecraftServer, "simplehomes help"));
                         context.runOnClient(_ -> ChatFit.check(help));
                         new SimpleHomesShowcase(context, server, playerName, floor[0]).film();
-                        server.runOnServer(SimpleHomesShowcase::checkOfflineSharing);
+                        server.runOnServer(minecraftServer -> afterFilm.accept(friend[0].player()));
                     } finally {
                         server.runOnServer(minecraftServer -> friend[0].close());
                     }
                 });
-    }
-
-    private static void checkOfflineSharing(final MinecraftServer server) {
-        final ServerPlayer owner = player(server, FRIEND);
-        final HomeData homes = HomeData.get(server);
-        final UserNameToIdResolver names = server.services().nameToIdCache();
-        final NameAndId guest = NameAndId.createOffline("Maple");
-        names.add(new NameAndId(guest.id(), "OldMaple"));
-        names.add(guest);
-        server.getCommands()
-                .performPrefixedCommand(
-                        owner.createCommandSourceStack(), "sharehome cabin OldMaple");
-        check(
-                !homes.guests(owner.getUUID(), "cabin").contains(guest.id()),
-                "Sharing with a former name must not grant access");
-        server.getCommands()
-                .performPrefixedCommand(owner.createCommandSourceStack(), "sharehome cabin maple");
-        check(
-                homes.guests(owner.getUUID(), "cabin").contains(guest.id()),
-                "Sharing must find an offline guest regardless of case");
     }
 
     private static void buildWorld(final MinecraftServer server, final int floor) {
