@@ -736,7 +736,9 @@ public final class SimpleHomesGameTests {
                     execute(helper, owner.player(), "sharehome base HomesNotCached") == 0
                             && owner.messageTexts().stream()
                                     .anyMatch(
-                                            text -> text.contains("does not remember HomesNotCached")),
+                                            text ->
+                                                    text.contains(
+                                                            "does not remember HomesNotCached")),
                     "An unknown name must be distinguished from an existing grant");
         }
         helper.succeed();
