@@ -89,14 +89,13 @@ public final class HomeCommandRegistration {
                                 "The home is where you stand.")
                         .command("/home <name>", "teleport to one of your homes")
                         .command(
-                                "/sharehome <name> <players>",
-                                "let players use a home",
+                                "/sharehome [revoke] <name> <players>",
+                                "manage access",
                                 "You can name offline players the server remembers. They use /homeof.")
-                        .command("/sharehome revoke <name> <players>", "take access away")
-                        .command("/homeof <player> <name>", "teleport to a home shared with you")
+                        .command("/homeof <player> <name>", "visit a shared home")
                         .operatorCommand(
                                 "/simplehomes config [reload]",
-                                "show or re-read the settings",
+                                "show or reload settings",
                                 "status shows them too, and reload reads simplehomes.json again.")
                         .operatorCommand(
                                 "/simplehomes config maximum_homes [count]",
