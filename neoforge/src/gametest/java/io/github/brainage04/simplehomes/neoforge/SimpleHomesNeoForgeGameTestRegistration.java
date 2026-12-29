@@ -83,6 +83,10 @@ public final class SimpleHomesNeoForgeGameTestRegistration {
                 SimpleHomesGameTests::anOldBlockOnlyHomeInAnUnloadedChunkLandsOnItsBlock);
         register(
                 event,
+                "home_commands_check_drops_and_reset_falls",
+                SimpleHomesGameTests::homeCommandsCheckDropsAndResetFalls);
+        register(
+                event,
                 "owners_revoke_guests_who_are_offline",
                 SimpleHomesGameTests::ownersRevokeGuestsWhoAreOffline);
         register(

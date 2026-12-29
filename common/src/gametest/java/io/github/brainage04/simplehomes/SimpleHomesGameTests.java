@@ -230,13 +230,13 @@ public final class SimpleHomesGameTests {
                     execute(helper, owner.player(), "sharehome styled " + guestSelector) == 0,
                     "Repeated sharing must return 0");
             assertMessage(
-                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFF55);
+                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFFFF);
             owner.clearMessages();
             helper.assertTrue(
                     execute(helper, owner.player(), "sharehome styled @s") == 0,
                     "Sharing with yourself must return 0");
             assertMessage(
-                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFF55);
+                    helper, owner, "[SimpleHomes] Granted home access for 0 players.", 0xFFFFFF);
             helper.assertTrue(
                     execute(helper, owner.player(), "sharehome revoke styled " + guestSelector)
                             == 1,
@@ -315,6 +315,11 @@ public final class SimpleHomesGameTests {
                             "simplehomes config maximum_homes",
                             "simplehomes config maximum_homes status",
                             "simplehomes config maximum_homes " + SimpleHomesConfig.maximumHomes(),
+                            "simplehomes config reset_fall",
+                            "simplehomes config reset_fall status",
+                            "simplehomes config reset_fall enable",
+                            "simplehomes config reset_fall disable",
+                            "simplehomes config reset_fall toggle",
                             "simplehomes config reload"));
             helper.assertTrue(guest.clicks() == 0, "Nobody else may hear the clicks");
             // The check above has every permission, and ordinary players need none.
@@ -635,6 +640,55 @@ public final class SimpleHomesGameTests {
         helper.succeed();
     }
 
+    public static void homeCommandsCheckDropsAndResetFalls(final GameTestHelper helper) {
+        final BlockPos floor = new BlockPos(3, 0, 3);
+        helper.setBlock(floor, Blocks.STONE);
+        try (var owner = GameTestPlayer.join(helper, "HomesHigh").gameMode(GameType.SURVIVAL);
+                var guest = GameTestPlayer.join(helper, "HomesBelow").gameMode(GameType.SURVIVAL)) {
+            owner.moveTo(helper, floor.above(6));
+            final Vec3 high = owner.player().position();
+            execute(helper, owner.player(), "sethome ledge");
+            execute(helper, owner.player(), "sharehome ledge HomesBelow");
+            owner.moveTo(helper, floor.above());
+            guest.moveTo(helper, floor.above());
+            final Vec3 start = owner.player().position();
+            final ServerPlayer player = owner.player();
+            player.fallDistance = 12;
+            helper.assertTrue(
+                    execute(helper, player, "home ledge") == 0
+                            && player.position().equals(start)
+                            && player.fallDistance == 12,
+                    "A harmful drop must be refused without clearing the fall");
+            helper.assertTrue(
+                    execute(helper, player, "home ledge") == 1
+                            && player.position().equals(high)
+                            && player.fallDistance == 0,
+                    "Confirming the warning must reset the fall on arrival");
+            final var commands = helper.getLevel().getServer().getCommands();
+            final CommandSourceStack operator =
+                    player.createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS);
+            final String setting = "simplehomes config reset_fall ";
+            try {
+                commands.performPrefixedCommand(operator, setting + "disable");
+                commands.performPrefixedCommand(operator, "simplehomes config reload");
+                guest.player().fallDistance = 12;
+                final String shared = "homeof HomesHigh ledge";
+                helper.assertTrue(
+                        execute(helper, guest.player(), shared) == 0
+                                && guest.player().position().equals(start),
+                        "Keeping falls must not bypass the shared home's drop check");
+                helper.assertTrue(
+                        execute(helper, guest.player(), shared) == 1
+                                && guest.player().position().equals(high)
+                                && guest.player().fallDistance == 12,
+                        "The guest must keep their fall after the setting is saved and reloaded");
+            } finally {
+                commands.performPrefixedCommand(operator, setting + "enable");
+            }
+        }
+        helper.succeed();
+    }
+
     public static void ownersRevokeGuestsWhoAreOffline(final GameTestHelper helper) {
         final GameProfile leaver = new GameProfile(UUID.randomUUID(), "HomesLeaver");
         checkDedicatedCache(helper, new NameAndId(leaver));
@@ -677,9 +731,13 @@ public final class SimpleHomesGameTests {
                                 && guest.player().position().equals(owner.player().position()),
                         "The returning guest must reach the shared home");
             }
+            owner.clearMessages();
             helper.assertTrue(
-                    execute(helper, owner.player(), "sharehome base HomesNotCached") == 0,
-                    "An unknown name must not grant access");
+                    execute(helper, owner.player(), "sharehome base HomesNotCached") == 0
+                            && owner.messageTexts().stream()
+                                    .anyMatch(
+                                            text -> text.contains("does not remember HomesNotCached")),
+                    "An unknown name must be distinguished from an existing grant");
         }
         helper.succeed();
     }

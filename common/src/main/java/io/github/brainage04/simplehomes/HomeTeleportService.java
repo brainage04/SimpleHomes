@@ -24,6 +24,7 @@ public final class HomeTeleportService {
                 SimpleHomes.FEEDBACK,
                 player,
                 new TeleportTarget(level, home.position(), home.yaw(), home.pitch()),
-                label);
+                label,
+                SimpleHomesConfig.resetFall());
     }
 }

@@ -7,7 +7,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - **Named homes**: persistent, case-insensitive names of 1-32 letters, numbers, underscores or hyphens (`revoke` is reserved by `/sharehome revoke`)
 - **Per-home sharing**: share one home with chosen players, and sharing one home exposes none of your others
 - **Home limit**: configurable per player, and updating an existing home still works at the limit
-- **Safe teleports**: `/home` keeps you where you are and says why if blocks fill the spot so you could not crawl there, or it is in lava or over the void. Run the same command again within 30 seconds to go there anyway
+- **Safe teleports**: `/home` and `/homeof` warn you and leave you in place if the spot is blocked, in lava, over the void or above a drop that would hurt you. Repeat within 30 seconds to go there anyway. Arrival clears your previous fall by default
 - **Unloaded chunks**: a home in a chunk nobody has loaded still works, you are told it is loading and arrive a moment later
 - **Messages**: [BrainageLib](https://github.com/brainage04/BrainageLib#commands)'s style, a gray `[SimpleHomes]` prefix with a green body for success and a red body for errors, UI click sound on `/sethome`, `/home`, `/sharehome` and `/homeof`
 - **Command help**: listed in [BrainageLib's `/brainagelib` help](https://github.com/brainage04/BrainageLib#commands) and the first-join notice, and a command only a player can use gets its "This command can only be used by players!" message from the console
@@ -17,7 +17,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - Minecraft 26.3
 - Java 25+
 - Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.3.0.99+
-- [BrainageLib](https://github.com/brainage04/BrainageLib) 3.2.0+ and below 4.0.0 ([download the latest release](https://github.com/brainage04/BrainageLib/releases/latest))
+- [BrainageLib](https://github.com/brainage04/BrainageLib) 3.4.0+ and below 4.0.0 ([build instructions](docs/DEVELOPMENT.md))
 
 ## Commands
 
@@ -29,6 +29,7 @@ SimpleHomes is a server-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - `/simplehomes`, `/simplehomes help` - lists these commands and your home limit
 - `/simplehomes config [status]` - shows every setting (operators, level 2 or higher)
 - `/simplehomes config maximum_homes [status|<count>]` - shows or changes the home limit and saves the change (operators, level 2 or higher)
+- `/simplehomes config reset_fall [status|enable|disable|toggle]` - shows or changes whether arriving clears a fall (operators, level 2 or higher)
 - `/simplehomes config reload` - re-reads `config/simplehomes.json` (operators, level 2 or higher)
 
 In single-player, you can use the `config` commands in your own world with cheats off. Command blocks and functions cannot use them.
@@ -41,11 +42,13 @@ In single-player, you can use the `config` commands in your own world with cheat
 
 ```json
 {
-  "maximum_homes": 10
+  "maximum_homes": 10,
+  "reset_fall": true
 }
 ```
 
 - **maximum_homes**: homes per player, a whole number from 1 to 2147483647
+- **reset_fall**: set to `false` to keep the fall you started before teleporting. This does not disable warnings about dangerous drops
 
 ## Documentation
 

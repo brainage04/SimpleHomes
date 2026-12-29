@@ -17,6 +17,7 @@ import net.minecraft.commands.CommandSourceStack;
 public final class SimpleHomesConfig {
     private static final String FILE_NAME = "simplehomes.json";
     private static final String MAXIMUM_HOMES_KEY = "maximum_homes";
+    private static final String RESET_FALL_KEY = "reset_fall";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final int DEFAULT_MAXIMUM_HOMES = 10;
     private static ConfigFile<Settings> file;
@@ -27,13 +28,17 @@ public final class SimpleHomesConfig {
         return file.value().maximumHomes;
     }
 
+    static boolean resetFall() {
+        return file.value().resetFall;
+    }
+
     public static void load(final Path configDirectory) {
         file =
                 ConfigFile.builder(
                                 configDirectory.resolve(FILE_NAME),
                                 GSON,
                                 Settings.class,
-                                new Settings(DEFAULT_MAXIMUM_HOMES))
+                                new Settings(DEFAULT_MAXIMUM_HOMES, true))
                         .decoder(SimpleHomesConfig::decode)
                         .description("SimpleHomes configuration")
                         .logger(SimpleHomes.LOGGER)
@@ -49,6 +54,10 @@ public final class SimpleHomesConfig {
                         1,
                         SimpleHomesConfig::maximumHomes,
                         count -> file.value().maximumHomes = count)
+                .toggle(
+                        RESET_FALL_KEY,
+                        SimpleHomesConfig::resetFall,
+                        enabled -> file.value().resetFall = enabled)
                 .node();
     }
 
@@ -68,15 +77,19 @@ public final class SimpleHomesConfig {
         if (configured < 1) {
             throw new JsonParseException(MAXIMUM_HOMES_KEY + " must be at least 1");
         }
-        return new Settings(configured);
+        return new Settings(configured, ConfigFile.readBoolean(root, RESET_FALL_KEY, true));
     }
 
     private static final class Settings {
         @SerializedName(MAXIMUM_HOMES_KEY)
         private volatile int maximumHomes;
 
-        private Settings(final int maximumHomes) {
+        @SerializedName(RESET_FALL_KEY)
+        private volatile boolean resetFall;
+
+        private Settings(final int maximumHomes, final boolean resetFall) {
             this.maximumHomes = maximumHomes;
+            this.resetFall = resetFall;
         }
     }
 }

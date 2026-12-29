@@ -55,6 +55,11 @@ public final class SimpleHomesGameTest {
     }
 
     @GameTest
+    public void homeCommandsCheckDropsAndResetFalls(final GameTestHelper helper) {
+        SimpleHomesGameTests.homeCommandsCheckDropsAndResetFalls(helper);
+    }
+
+    @GameTest
     public void ownersRevokeGuestsWhoAreOffline(final GameTestHelper helper) {
         SimpleHomesGameTests.ownersRevokeGuestsWhoAreOffline(helper);
     }

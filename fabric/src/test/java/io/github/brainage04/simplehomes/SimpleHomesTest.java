@@ -75,17 +75,22 @@ class SimpleHomesTest {
     }
 
     @Test
-    void configWrittenByThePreviousVersionLoadsAndTheDefaultKeepsItsFormat(
-            @TempDir final Path directory) throws IOException {
+    void existingConfigsResetFallsUnlessExplicitlyDisabled(@TempDir final Path directory)
+            throws IOException {
         final Path config = directory.resolve("simplehomes.json");
         try {
             SimpleHomesConfig.load(directory);
-            assertEquals("{\n  \"maximum_homes\": 10\n}\n", Files.readString(config));
+            assertTrue(SimpleHomesConfig.resetFall());
             final String previous = "{\n  \"maximum_homes\": 7\n}" + System.lineSeparator();
             Files.writeString(config, previous);
             SimpleHomesConfig.load(directory);
             assertEquals(7, SimpleHomesConfig.maximumHomes());
+            assertTrue(SimpleHomesConfig.resetFall());
             assertEquals(previous, Files.readString(config));
+            Files.writeString(config, "{\"maximum_homes\":7,\"reset_fall\":false}");
+            SimpleHomesConfig.load(directory);
+            assertFalse(SimpleHomesConfig.resetFall());
+            assertEquals(7, SimpleHomesConfig.maximumHomes());
         } finally {
             SimpleHomesConfig.load(directory.resolve("reset"));
         }
@@ -104,6 +109,7 @@ class SimpleHomesTest {
                             "{}",
                             "{\"maximum_homes\":0}",
                             "{\"maximum_homes\":-1}",
+                            "{\"maximum_homes\":3,\"reset_fall\":\"false\"}",
                             "{\"maximum_homes\":\"bad\"}")) {
                 Files.writeString(config, "{\"maximum_homes\":3}");
                 SimpleHomesConfig.load(directory);

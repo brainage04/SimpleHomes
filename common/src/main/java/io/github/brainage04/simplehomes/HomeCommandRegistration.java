@@ -91,7 +91,7 @@ public final class HomeCommandRegistration {
                         .command(
                                 "/sharehome <name> <players>",
                                 "let players use a home",
-                                "They teleport there with /homeof.")
+                                "You can name offline players the server remembers. They use /homeof.")
                         .command("/sharehome revoke <name> <players>", "take access away")
                         .command("/homeof <player> <name>", "teleport to a home shared with you")
                         .operatorCommand(
@@ -101,7 +101,11 @@ public final class HomeCommandRegistration {
                         .operatorCommand(
                                 "/simplehomes config maximum_homes [count]",
                                 "set the limit",
-                                "How many homes each player can have. Without a number or with status it shows the limit.");
+                                "How many homes each player can have. Without a number or with status it shows the limit.")
+                        .operatorCommand(
+                                "/simplehomes config reset_fall",
+                                "clear falls on arrival",
+                                "Use disable to keep a fall, enable to clear it, or toggle to switch.");
         dispatcher.register(
                 literal(SimpleHomes.MOD_ID)
                         .executes(context -> showHelp(context.getSource(), help))
@@ -231,6 +235,13 @@ public final class HomeCommandRegistration {
                         ? grantPlayers(context)
                         : CachedPlayerArgument.resolve(
                                 context, "players", data.guests(owner.getUUID(), name));
+        if (grant && players.isEmpty()) {
+            SimpleHomes.FEEDBACK.error(
+                    owner,
+                    "The server does not remember %s. They need to join before you can share.",
+                    CachedPlayerArgument.typed(context, "players"));
+            return 0;
+        }
         final List<UUID> guests = players.stream().map(NameAndId::id).toList();
         final int changed =
                 grant
