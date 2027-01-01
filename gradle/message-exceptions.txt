@@ -1,0 +1,1 @@
+SETTING_KEY | \bhomeFriend\b | The recording uses homeFriend as a player name, not a setting key.

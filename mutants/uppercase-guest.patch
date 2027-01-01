@@ -1,0 +1,12 @@
+diff --git a/common/src/main/java/io/github/brainage04/simplehomes/HomeCommandRegistration.java b/common/src/main/java/io/github/brainage04/simplehomes/HomeCommandRegistration.java
+--- a/common/src/main/java/io/github/brainage04/simplehomes/HomeCommandRegistration.java
++++ b/common/src/main/java/io/github/brainage04/simplehomes/HomeCommandRegistration.java
+@@ -274,7 +274,7 @@
+         final NameAndId profile;
+         if (names instanceof CachedUserNameToIdResolver cache) {
+             final CachedUserNameToIdResolver.GameProfileInfo entry =
+-                    cache.profilesByName.get(name.toLowerCase(Locale.ROOT));
++                    cache.profilesByName.get(name);
+             profile = entry == null ? null : entry.nameAndId();
+         } else {
+             profile = names.get(name).orElse(null);
