@@ -195,6 +195,20 @@ public final class SimpleHomesGameTests {
             helper.assertTrue(
                     player.level() == nether && player.position().equals(before),
                     "A failed teleport must not move the player");
+            final Identifier dimension = nether.dimension().identifier();
+            for (HomeLocation invalid :
+                    List.of(
+                            new HomeLocation(dimension, new Vec3(Double.NaN, 80, 0), 0, 0),
+                            new HomeLocation(dimension, new Vec3(31_000_000, 80, 0), 0, 0),
+                            new HomeLocation(dimension, before, Float.POSITIVE_INFINITY, 0),
+                            new HomeLocation(dimension, before, 0, Float.NaN))) {
+                helper.assertTrue(
+                        HomeTeleportService.teleport(player, invalid, "corrupt home") == 0
+                                && player.position().equals(before)
+                                && player.getYRot() == 65.0F
+                                && player.getXRot() == -25.0F,
+                        "A corrupt home must not queue a teleport or change the player's pose");
+            }
             helper.succeed();
         }
     }

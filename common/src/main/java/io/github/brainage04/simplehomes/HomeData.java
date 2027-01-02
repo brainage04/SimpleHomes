@@ -54,7 +54,19 @@ public final class HomeData extends SavedData {
             final Map<UUID, Map<String, HomeLocation>> homes,
             final Map<UUID, Map<String, Set<UUID>>> shares) {
         this.homes = new HashMap<>(homes);
-        this.shares = new HashMap<>(shares);
+        this.shares = new HashMap<>();
+        // SavedData can recover a partial homes map while decoding every share. A later
+        // /sethome must not inherit permissions from a location that failed to load.
+        shares.forEach(
+                (owner, grants) -> {
+                    final Map<String, HomeLocation> locations = homes.get(owner);
+                    if (locations != null) {
+                        grants.keySet().retainAll(locations.keySet());
+                        if (!grants.isEmpty()) {
+                            this.shares.put(owner, grants);
+                        }
+                    }
+                });
     }
 
     private static <V> Codec<Map<String, V>> byHomeName(final Codec<V> value) {

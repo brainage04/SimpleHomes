@@ -63,7 +63,8 @@ public final class SimpleHomesConfig {
 
     private static Settings decode(final JsonElement document) {
         if (!(document instanceof JsonObject root)
-                || !(root.get(MAXIMUM_HOMES_KEY) instanceof JsonPrimitive value)) {
+                || !(root.get(MAXIMUM_HOMES_KEY) instanceof JsonPrimitive value)
+                || !value.isNumber()) {
             throw new JsonParseException(MAXIMUM_HOMES_KEY + " must be a whole number");
         }
         final int configured;
