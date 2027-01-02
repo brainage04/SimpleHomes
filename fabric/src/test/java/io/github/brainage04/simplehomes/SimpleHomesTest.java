@@ -110,6 +110,8 @@ class SimpleHomesTest {
                             "{\"maximum_homes\":0}",
                             "{\"maximum_homes\":-1}",
                             "{\"maximum_homes\":3,\"reset_fall\":\"false\"}",
+                            "{\"maximum_homes\":\"3\"}",
+                            "{\"maximum_homes\":true}",
                             "{\"maximum_homes\":\"bad\"}")) {
                 Files.writeString(config, "{\"maximum_homes\":3}");
                 SimpleHomesConfig.load(directory);
@@ -215,6 +217,34 @@ class SimpleHomesTest {
         final HomeData data = result.resultOrPartial(error -> {}).orElseThrow();
         assertTrue(data.getHome(UUID.fromString(valid), "base").isPresent());
         assertTrue(data.allows(UUID.fromString(valid), "base", UUID.fromString(guest)));
+    }
+
+    @Test
+    void aLostHomeCannotLeaveGuestsOnItsReplacement() {
+        final UUID owner = new UUID(0, 1);
+        final UUID guest = new UUID(0, 2);
+        final HomeData original = new HomeData();
+        for (String name : List.of("base", "mine")) {
+            original.setHome(owner, name, location(1), 2);
+            original.grant(owner, name, List.of(guest));
+        }
+        final var saved =
+                HomeData.TYPE.codec().encodeStart(JsonOps.INSTANCE, original).getOrThrow();
+        saved.getAsJsonObject()
+                .getAsJsonObject("homes")
+                .getAsJsonObject(owner.toString())
+                .getAsJsonObject("base")
+                .addProperty("dimension", "invalid dimension");
+        final var decoded = HomeData.TYPE.codec().parse(JsonOps.INSTANCE, saved);
+        assertTrue(decoded.error().isPresent());
+        final HomeData recovered = decoded.resultOrPartial(error -> {}).orElseThrow();
+        assertTrue(recovered.getHome(owner, "base").isEmpty());
+        assertEquals(
+                HomeData.EnumSetResult.CREATED, recovered.setHome(owner, "base", location(2), 2));
+        final HomeData restored = roundTrip(recovered);
+        assertFalse(restored.allows(owner, "base", guest));
+        assertTrue(restored.guests(owner, "base").isEmpty());
+        assertTrue(restored.allows(owner, "mine", guest));
     }
 
     @Test
