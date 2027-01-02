@@ -13,6 +13,7 @@ pluginManagement {
 		}
 		maven { url = 'https://maven.architectury.dev/' }
 		maven { url = 'https://maven.neoforged.net/releases/' }
+		maven { url = 'https://maven.minecraftforge.net/' }
 		maven {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
@@ -43,4 +44,4 @@ if (settings.ext.useLocalConventions && file("../MinecraftModConventions/setting
 }
 
 rootProject.name = 'SimpleHomes'
-include 'common', 'fabric', 'neoforge'
+include 'common', 'fabric', 'neoforge', 'forge'

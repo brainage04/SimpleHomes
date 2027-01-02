@@ -4,25 +4,25 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.brainage04.brainagelib.command.CachedPlayerArgument;
 import io.github.brainage04.brainagelib.help.HelpPage;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.CachedUserNameToIdResolver;
 import net.minecraft.server.players.NameAndId;
@@ -40,7 +40,7 @@ public final class HomeCommandRegistration {
         dispatcher.register(
                 literal("sethome")
                         .then(
-                                argument("name", StringArgumentType.word())
+                                argument("name", StringArgument.word())
                                         .executes(HomeCommandRegistration::setHome)));
         dispatcher.register(
                 literal("home")
@@ -50,7 +50,7 @@ public final class HomeCommandRegistration {
                         .then(
                                 argument("player", GameProfileArgument.gameProfile())
                                         .then(
-                                                argument("name", StringArgumentType.word())
+                                                argument("name", StringArgument.word())
                                                         .executes(
                                                                 HomeCommandRegistration
                                                                         ::teleportOtherHome))));
@@ -65,9 +65,7 @@ public final class HomeCommandRegistration {
                                                                                 "players",
                                                                                 GameProfileArgument
                                                                                         .gameProfile())
-                                                                        .suggests(
-                                                                                HomeCommandRegistration
-                                                                                        ::suggestGuests)
+                                                                        .suggests(suggestGuests())
                                                                         .executes(
                                                                                 context ->
                                                                                         changeAccess(
@@ -125,8 +123,7 @@ public final class HomeCommandRegistration {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> ownHomeName() {
-        return argument("name", StringArgumentType.word())
-                .suggests(HomeCommandRegistration::suggestOwnHomes);
+        return argument("name", StringArgument.word()).suggests(suggestOwnHomes());
     }
 
     private static int setHome(final CommandContext<CommandSourceStack> context) {
@@ -134,7 +131,7 @@ public final class HomeCommandRegistration {
         if (player == null) {
             return 0;
         }
-        final String name = normalizedName(StringArgumentType.getString(context, "name"), player);
+        final String name = normalizedName(StringArgument.getString(context, "name"), player);
         if (name == null) {
             return 0;
         }
@@ -167,7 +164,7 @@ public final class HomeCommandRegistration {
         if (player == null) {
             return 0;
         }
-        final String name = normalizedName(StringArgumentType.getString(context, "name"), player);
+        final String name = normalizedName(StringArgument.getString(context, "name"), player);
         if (name == null) {
             return 0;
         }
@@ -188,7 +185,7 @@ public final class HomeCommandRegistration {
         if (guest == null) {
             return 0;
         }
-        final String name = normalizedName(StringArgumentType.getString(context, "name"), guest);
+        final String name = normalizedName(StringArgument.getString(context, "name"), guest);
         if (name == null) {
             return 0;
         }
@@ -224,7 +221,7 @@ public final class HomeCommandRegistration {
         if (owner == null) {
             return 0;
         }
-        final String name = normalizedName(StringArgumentType.getString(context, "name"), owner);
+        final String name = normalizedName(StringArgument.getString(context, "name"), owner);
         if (name == null) {
             return 0;
         }
@@ -300,27 +297,28 @@ public final class HomeCommandRegistration {
 
     // A completion request from a source that is not a player gets no suggestions and no message:
     // requirePlayer would answer a Tab press with chat.
-    private static CompletableFuture<Suggestions> suggestOwnHomes(
-            final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
-        final ServerPlayer player = context.getSource().getPlayer();
-        if (player == null) {
-            return Suggestions.empty();
-        }
-        return SharedSuggestionProvider.suggest(
-                HomeData.get(context.getSource().getServer()).homeNames(player.getUUID()), builder);
+    private static SuggestionProvider<CommandSourceStack> suggestOwnHomes() {
+        return SuggestionProviders.serverOnly(
+                (server, context, builder) -> {
+                    if (!(context.getSource().entity() instanceof ServerPlayer player)) {
+                        return Suggestions.empty();
+                    }
+                    return SuggestionContext.suggest(
+                            HomeData.get(server).homeNames(player.getUUID()), builder);
+                });
     }
 
-    private static CompletableFuture<Suggestions> suggestGuests(
-            final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
-        final ServerPlayer owner = context.getSource().getPlayer();
-        if (owner == null) {
-            return Suggestions.empty();
-        }
-        final String name = StringArgumentType.getString(context, "name").toLowerCase(Locale.ROOT);
-        return CachedPlayerArgument.suggest(
-                context,
-                builder,
-                HomeData.get(context.getSource().getServer()).guests(owner.getUUID(), name));
+    private static SuggestionProvider<CommandSourceStack> suggestGuests() {
+        return SuggestionProviders.serverOnly(
+                (server, context, builder) -> {
+                    if (!(context.getSource().entity() instanceof ServerPlayer owner)) {
+                        return Suggestions.empty();
+                    }
+                    final String name =
+                            StringArgument.getString(context, "name").toLowerCase(Locale.ROOT);
+                    return CachedPlayerArgument.suggest(
+                            server, builder, HomeData.get(server).guests(owner.getUUID(), name));
+                });
     }
 
     private static String normalizedName(final String rawName, final ServerPlayer player) {
