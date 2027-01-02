@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.UUIDUtil;
@@ -387,7 +388,7 @@ public final class SimpleHomesGameTests {
                 "Expected only \"" + text + "\", got " + player.messageTexts());
         final List<Integer> colors = new ArrayList<>();
         messages.getFirst()
-                .visit(
+                .visitWithoutResult(
                         (style, segment) -> {
                             if (!segment.isEmpty()) {
                                 colors.add(style.getColor().getValue());
@@ -1051,10 +1052,14 @@ public final class SimpleHomesGameTests {
     private static List<String> suggestions(
             final GameTestHelper helper, final ServerPlayer player, final String input) {
         final var server = helper.getLevel().getServer();
-        final var dispatcher = server.getCommands().getDispatcher();
-        final var parse =
-                dispatcher.parse(input, server.createCommandSourceStack().withEntity(player));
-        return dispatcher.getCompletionSuggestions(parse).join().getList().stream()
+        return server
+                .getCommands()
+                .suggestionBox()
+                .parse(input, new ServerPlayerSuggestionContext(player))
+                .computeSuggestions()
+                .join()
+                .getList()
+                .stream()
                 .map(Suggestion::getText)
                 .toList();
     }
@@ -1063,9 +1068,7 @@ public final class SimpleHomesGameTests {
             final GameTestHelper helper, final ServerPlayer player, final String command) {
         final var server = helper.getLevel().getServer();
         try {
-            server.getCommands()
-                    .getDispatcher()
-                    .execute(command, server.createCommandSourceStack().withEntity(player));
+            CommandAnswers.execute(server.createCommandSourceStack().withEntity(player), command);
             return false;
         } catch (CommandSyntaxException exception) {
             return true;
@@ -1076,9 +1079,8 @@ public final class SimpleHomesGameTests {
             final GameTestHelper helper, final ServerPlayer player, final String command) {
         final var server = helper.getLevel().getServer();
         try {
-            return server.getCommands()
-                    .getDispatcher()
-                    .execute(command, server.createCommandSourceStack().withEntity(player));
+            return CommandAnswers.execute(
+                    server.createCommandSourceStack().withEntity(player), command);
         } catch (CommandSyntaxException exception) {
             throw new IllegalStateException("Could not execute /" + command, exception);
         }
